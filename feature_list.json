@@ -20,6 +20,21 @@
     "testedAt": "2026-12-16T10:54:24.239Z"
   },
   {
+    "id": "F00-readme",
+    "phase": 0,
+    "title": "Repository quick start",
+    "dependencies": ["F00"],
+    "acceptanceCriteria": [
+      "Document the local gallery, first-time setup, manual indexing and privacy boundaries. Verify linked files and command entry points."
+    ],
+    "verificationCommands": ["npm run verify", "Check README relative links and launcher paths against tracked files"],
+    "status": "passed",
+    "evidence": [
+      "Windows initialization passed 41 tests and HTTP smoke checks. Verified 10 relative README links, six Python entry points and setup files against Git."
+    ],
+    "testedAt": "2026-12-16T23:54:18+05:30"
+  },
+  {
     "id": "F01",
     "phase": 1,
     "title": "Drive access",

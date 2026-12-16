@@ -1,8 +1,12 @@
-# Organizer speed checkpoint
+# Remi project status
 
 ## Next Steps
 
-To switch an active batch, pause and wait for Resume, close the old window, reopen Remi-Organizer.cmd, choose Adaptive (4–20), confirm consent and click Resume. Compare photos/min after a few 40-photo windows. Do not start a batch automatically.
+Review the completed batch in the private gallery with a consented selfie. Check a highlighted group shot and the saved original before signing off recognition accuracy.
+
+## Repository quick start
+
+Added the root README for Windows setup, gallery use, manual indexing, privacy and troubleshooting. Windows initialization passed 41 tests, lint, types, build and HTTP smoke checks. Verified 10 relative links, six Python entry points, both initialization scripts, check commands and the environment template against the tracked files.
 
 ## Adaptive download checkpoint
 
