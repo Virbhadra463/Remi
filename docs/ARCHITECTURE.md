@@ -24,6 +24,10 @@ POST /api/download accepts 1 to 10,000 unique opaque keys and an archive flag. T
 - Pillow and OpenCV decode and orient in memory. OpenCV YuNet detects faces and five landmarks. SFace produces normalized 128-element embeddings. Persist successful file data transactionally. Discard raw temporary images.
 - Authenticated friend operations cover consent, reference upload/deletion, search, feedback and original/ZIP downloads. Check ownership and allowed photo IDs on every request. NumPy compares normalized vectors. Timestamp neighbors provide suggestions only.
 
+## Organizer transfer concurrency
+
+The completed metadata scan supplies one inventory for up to four independent authenticated Drive sessions. Each session has at most one outstanding read. The indexing thread consumes results in batch order and runs the existing CPU extractor and SQLite writer. Pause stops replenishing the window and waits for active transfers. Uncommitted items remain pending. No worker scans, persists data or starts another batch.
+
 ## Current indexing tables
 
 See [organizer instructions](INDEXING.md). The desktop entry point owns manual authorization under the local Windows account. api/indexing.py coordinates Drive and api/vision.py. api/index_store.py holds a single-writer lock across one run and commits one photo at a time. photos stores ID, checksum and model, faces holds relative boxes, score and float32 vector, batch stores the last queue and outcomes, failures tracks retry priority. api/hosted.py publishes only on explicit request. Remote storage is independent from the unsynced local index.

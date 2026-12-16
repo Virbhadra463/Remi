@@ -1,6 +1,15 @@
-# Phase 5 local gallery checkpoint
+# Organizer speed checkpoint
 
 ## Next Steps
+
+For the organizer to switch an active batch to Turbo, pause and wait for Resume, close the old window, reopen Remi-Organizer.cmd, choose Turbo, confirm consent and click Resume. Compare photos/min after several minutes. Do not start a batch automatically.
+
+## F02 speed tuning
+
+- Windows initialization passed 36 tests. A read-only sample of four already indexed originals (12 MiB total) took 9.84 s, 7.07 s and 5.59 s for one, two and four concurrent reads. All checksums matched. These are transfer measurements only. The GPU target was unsupported. No model changes.
+- Synthetic tests covered concurrent reads, bounded limits, pause, manual resume, targeted retry and skipped files. Hidden organizer controls passed mode locking, ETA and Turbo resume. The ongoing organizer was left running unchanged.
+
+## Earlier review work
 
 Open Remi-Gallery.cmd and try a fresh consented selfie through review and download. Check the highlighted person in a group photo and the saved original. Earlier F02 evidence below and human accuracy review remain open, so F06 is blocked on formal signoff. Keep indexing manual.
 

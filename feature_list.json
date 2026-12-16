@@ -82,9 +82,12 @@
       "Measure the bottleneck, compare transfer modes and show remaining time without starting a trip batch."
     ],
     "verificationCommands": ["npm run verify", "uv run --locked python -m scripts.check_organizer", "uv run --locked pytest tests/test_f02.py"],
-    "status": "in_progress",
-    "evidence": [],
-    "testedAt": null
+    "status": "passed",
+    "evidence": [
+      "Read-only four-photo transfer test passed checksums in 9.84 s (Eco), 7.07 s (Balanced), 5.59 s (Turbo). CPU extractor retained because the installed graph engine declined the GPU target.",
+      "21 targeted tests passed for Drive, indexing and recovery. Synthetic desktop controls passed consent, mode locking, remaining time, pause, retry and Turbo resume. Full-trip speed remains unmeasured."
+    ],
+    "testedAt": "2026-12-16T22:10:50+05:30"
   },
   {
     "id": "F03",

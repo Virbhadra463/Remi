@@ -13,7 +13,7 @@ On a fresh checkout run init.ps1, then run these commands from the root.
 The model installer fetches pinned files from OpenCV Zoo and checks both SHA-256 values. The checks use generated images and an isolated temporary database.
 
 1. Double-click Remi-Organizer.cmd. Confirm consent for everyone in the photos, including new uploads. If consent is missing, exclude those images from the source before indexing.
-2. Click **Index new photos** once. The first run attempts up to 50 new or changed images. Original files stay on Drive. The program downloads one photo at a time into memory, uses two OpenCV threads and records each successful result, including zero faces.
+2. Choose a download mode and click **Index new photos** once. The first run attempts up to 50 new or changed images. Original files stay on Drive. The program uses two OpenCV threads and records each successful result, including zero faces.
 3. **Pause** takes effect between photos after the current operation finishes. Closing while busy requests a pause. Reopen and explicitly click **Resume** to recheck membership and finish only the saved batch. New uploads wait for another start.
 4. **Retry + finish batch** retries failed items and completes any pending items from the same saved batch. It skips successes, new uploads and changed or removed files. Resume alone only finishes pending items. HEIC uses pillow-heif and RAW DNG uses LibRaw via rawpy. Close and reopen the organizer after an update.
 5. Check the displayed errors, elapsed time, average process CPU share, sampled peak working set and photos per minute. Run the following read-only validation. It checks SQLite integrity, normalized box ranges and vector lengths and norms. It cannot judge recognition accuracy.
@@ -21,6 +21,12 @@ The model installer fetches pinned files from OpenCV Zoo and checks both SHA-256
        uv run --locked python -m scripts.check_index
 
 6. Review the small batch before expanding. The next run defaults to 50 again. The optional full-run checkbox includes all remaining items for one click. A failure is eligible on a future new run, after untried photos. Drive files with no checksum or over 40 MiB, unsupported formats, invalid images or images exceeding 60 megapixels can fail.
+
+## Speed and resume
+
+Choose **Eco (1)** for one transfer at a time, **Balanced (2)** for two concurrent reads by default or **Turbo (4)** for four. Higher concurrency uses more bandwidth and RAM. If Drive is limiting requests or memory use is high, switch to a lower setting. The time estimate appears after five completed attempts and includes scan time.
+
+To change modes during a run, click **Pause** and wait for the active reads to settle. Close the old organizer after **Resume** appears if you updated the code. Reopen Remi-Organizer.cmd, select the speed, confirm consent and click **Resume**. The full-run checkbox is unnecessary on resume. Downloads waiting for processing may be fetched again. Completed unchanged photos stay indexed. Only the saved batch resumes, even when it contains more than 50 photos.
 
 ## Storage and removal
 
