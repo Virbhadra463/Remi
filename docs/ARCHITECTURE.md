@@ -12,6 +12,10 @@ api/main.py owns the application. tests/ checks the API contract and tracker inv
 
 See [Drive setup](DRIVE.md). api/check_drive.py loads server-only settings and creates a read-only Google session. api/drive.py validates paginated responses, traverses ordinary folders and limits media reads to IDs from a successful scan. No public endpoints or background triggers. A scan is a point-in-time allowlist. Revalidate membership before serving future user requests.
 
+## Local original downloads
+
+POST /api/download accepts 1 to 10,000 unique opaque keys and an archive flag. The loopback organizer catalog authorizes the entire selection before streaming. Each original requires fresh Drive ancestry and revision checks plus media size and checksum verification. ZIP entries use original bytes with portable filenames. The ZIP comment reports missing counts at the end of the stream. The browser checks this marker before completing the save. Friend access remains a release prerequisite.
+
 ## Planned boundaries
 
 - app/ uses TypeScript, Tailwind and shadcn/ui as controls become necessary. Keep hooks and API client separate. Never expose Google credentials or raw embeddings.

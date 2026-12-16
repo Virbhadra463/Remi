@@ -157,9 +157,12 @@
       "npm run verify",
       "uv run pytest tests/test_f06.py"
     ],
-    "status": "pending",
-    "evidence": [],
-    "testedAt": null
+    "status": "blocked",
+    "evidence": [
+      "36 tests passed including F06 authorization, duplicate names, missing files and byte preservation. Chrome verified original downloads, selection, all 50 synthetic keys before pagination and match-only scope.",
+      "Live loopback proxy denied an unauthenticated download. One original and both entries of a two-photo ZIP matched indexed Drive checksums in memory. Prior F05 signoff remains open."
+    ],
+    "testedAt": "2026-12-16T21:52:00+05:30"
   },
   {
     "id": "F07",

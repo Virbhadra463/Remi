@@ -1,8 +1,14 @@
-# Phase 4 local gallery checkpoint
+# Phase 5 local gallery checkpoint
 
 ## Next Steps
 
-Open Remi-Gallery.cmd, submit a fresh consented selfie and inspect the highlighted person in Matches. Verify a group photo and review the remaining F02 evidence below before signing off F02 through F05. Keep indexing manual.
+Open Remi-Gallery.cmd and try a fresh consented selfie through review and download. Check the highlighted person in a group photo and the saved original. Earlier F02 evidence below and human accuracy review remain open, so F06 is blocked on formal signoff. Keep indexing manual.
+
+## F06 downloads
+
+- Baseline Windows initialization passed 34 tests. After implementation, 36 passed with lint, types, build and HTTP smoke. The first isolated pytest run lacked temporary directory access. Retrying with normal permissions passed.
+- Chrome caught duplicate component keys on viewer navigation. Fixed and reran successfully. Checked mobile layout, original, unavailable file, selected ZIP, all 50 synthetic keys before pagination, match scope and a simulated writable stream. The real OS save dialog was not automated.
+- The local proxy rejected an unauthenticated request. One live original and two ZIP entries matched indexed Drive checksums in memory. No full album transfer, reindexing or deployment.
 
 ## Session workflow
 

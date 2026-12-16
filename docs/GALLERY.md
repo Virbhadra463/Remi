@@ -14,6 +14,14 @@ Open a suggestion in **Matches** and check the highlighted face. **Yes** confirm
 
 After confirming a face, choose **Find nearby photos** to check for missed shots within 90 seconds. These suggestions have no face box. Check the whole photo, especially when camera clocks differ. A new selfie, deleting the reference or stopping the server clears feedback.
 
+## Save originals
+
+Open a photo in **Matches** or **All photos** and choose **Download original**. It keeps the original format and metadata, which may include location. Preview markings are excluded.
+
+Tick the upper-left boxes and choose **Download selected · ZIP**. With no boxes checked, **Download all** includes the entire current view, even photos beyond **Show more**. In Matches this includes uncertain and nearby suggestions. Select specific shots if you only want confirmed ones.
+
+Keep the tab and launcher open until the download finishes. Browsers with a save picker can stream ZIPs directly to disk. Other browsers assemble the download first, so use smaller selections for large albums. Duplicate names receive numbered suffixes. If a photo changed, moved or could not be retrieved, check the missing count and **Unavailable.txt** in the ZIP for positions in the requested list.
+
 ## Boundaries
 
 This is a single-organizer preview on a trusted PC. It is not a shared or deployed site. No hosted snapshot is published. Drive permissions and the current checksum must match before a preview can be served. Google thumbnails may differ in framing from the larger preview. The gallery does not initiate indexing. After a manual indexing run, refresh the album to update the list.

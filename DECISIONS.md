@@ -40,6 +40,10 @@ Owner requested moving on while final F02 performance and visual review remain o
 
 The owner requested Phase 3 and access to the indexed collection. Keep All photos organizer-only. Use a fresh loopback session per launch and never send Drive credentials or the thumbnail URLs to the browser. Use locally bundled Gaegu and DM Sans for the scrapbook design. The browser records three silent seconds or accepts a local clip. Sending a selected frame avoids storing video and preserves the existing consent-gated matcher. Remote friends and deployment remain out of scope for this checkpoint.
 
+## Phase 5 downloads
+
+Use the existing organizer-only API and live Drive checks to keep access consistent with previews. Stream uncompressed ZIP entries after checking each original to avoid a second album on disk. The browser uses a writable file when supported and falls back to a Blob. Preserve missing positions in the archive because a streaming response cannot change its HTTP status after the first entry. Keep names portable and use .bin for unrecognized extensions.
+
 ## Session checks
 
 Keep npm run verify as the single verification suite. A Make target and a Windows batch entry point let contributors follow the same routine without installing Make on Windows.
