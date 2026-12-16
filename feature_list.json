@@ -1,0 +1,155 @@
+[
+  {
+    "id": "F00",
+    "phase": 0,
+    "title": "Development harness",
+    "dependencies": [],
+    "acceptanceCriteria": [
+      "Locked bootstrap, static checks and tests pass",
+      "Built page detects both API states over HTTP and processes exit"
+    ],
+    "verificationCommands": [
+      "powershell -NoProfile -ExecutionPolicy Bypass -File ./init.ps1",
+      "npm run verify"
+    ],
+    "status": "passed",
+    "evidence": [
+      "Windows init.ps1 completed locked uv sync and npm ci. Ruff, mypy, ESLint, tsc and production build passed.",
+      "Two pytest tests passed. Live Next page reported API unavailable, then API connected with HTTP 200 from FastAPI."
+    ],
+    "testedAt": "2026-12-16T10:54:24.239Z"
+  },
+  {
+    "id": "F01",
+    "phase": 1,
+    "title": "Drive access",
+    "dependencies": [
+      "F00"
+    ],
+    "acceptanceCriteria": [
+      "Authenticate read-only against configured folder and fetch a real image",
+      "Follow nested folders and page tokens without duplicates, report denied access"
+    ],
+    "verificationCommands": [
+      "npm run verify",
+      "uv run pytest tests/test_f01.py"
+    ],
+    "status": "pending",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
+    "id": "F02",
+    "phase": 2,
+    "title": "Persistent indexing",
+    "dependencies": [
+      "F01"
+    ],
+    "acceptanceCriteria": [
+      "Validate detection, boxes and SQLite embeddings on a small approved Drive batch",
+      "Repeat skips unchanged files and reports counts and errors"
+    ],
+    "verificationCommands": [
+      "npm run verify",
+      "uv run pytest tests/test_f02.py"
+    ],
+    "status": "pending",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
+    "id": "F03",
+    "phase": 2,
+    "title": "Reference search",
+    "dependencies": [
+      "F02"
+    ],
+    "acceptanceCriteria": [
+      "Consent gates NumPy ranking by selfie",
+      "Delete reference data and verify isolation between friends"
+    ],
+    "verificationCommands": [
+      "npm run verify",
+      "uv run pytest tests/test_f03.py"
+    ],
+    "status": "pending",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
+    "id": "F04",
+    "phase": 3,
+    "title": "Gallery",
+    "dependencies": [
+      "F03"
+    ],
+    "acceptanceCriteria": [
+      "Upload selfie or record short video with permission and retry paths",
+      "Responsive lazy results work on phone and desktop"
+    ],
+    "verificationCommands": [
+      "npm run verify",
+      "uv run pytest tests/test_f04.py"
+    ],
+    "status": "pending",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
+    "id": "F05",
+    "phase": 4,
+    "title": "Verification",
+    "dependencies": [
+      "F04"
+    ],
+    "acceptanceCriteria": [
+      "Highlight correct face and support Yes, No and Skip",
+      "Feedback changes ranking, Skip preserves it and uncertain timestamp suggestions stay separate"
+    ],
+    "verificationCommands": [
+      "npm run verify",
+      "uv run pytest tests/test_f05.py"
+    ],
+    "status": "pending",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
+    "id": "F06",
+    "phase": 5,
+    "title": "Downloads",
+    "dependencies": [
+      "F05"
+    ],
+    "acceptanceCriteria": [
+      "Single, selected and all originals download",
+      "ZIP entries preserve original bytes and handle duplicate names"
+    ],
+    "verificationCommands": [
+      "npm run verify",
+      "uv run pytest tests/test_f06.py"
+    ],
+    "status": "pending",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
+    "id": "F07",
+    "phase": 6,
+    "title": "Hosted readiness",
+    "dependencies": [
+      "F06"
+    ],
+    "acceptanceCriteria": [
+      "Anonymous and cross-user access denied on all private routes",
+      "Verify HTTPS, persistent restart, deletion and complete friend journey"
+    ],
+    "verificationCommands": [
+      "npm run verify",
+      "uv run pytest tests/test_f07.py"
+    ],
+    "status": "pending",
+    "evidence": [],
+    "testedAt": null
+  }
+]

@@ -1,0 +1,20 @@
+@import "tailwindcss" source(none);
+@source "./";
+
+@theme {
+  --color-mustard: #D79922;
+  --color-cream: #EFE2BA;
+  --color-vermilion: #F13C20;
+  --color-blueprint: #4056A1;
+  --color-lavender: #C5CBE3;
+  --color-paper: #fffaf0;
+  --color-ink: #262436;
+  --spacing: 0.25rem;
+  --font-sans: system-ui, sans-serif;
+  --font-serif: Georgia, serif;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}

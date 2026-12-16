@@ -1,0 +1,28 @@
+# Architecture
+
+## Running today
+
+The Next.js App Router in app/ renders a dynamic status page. Its server calls FastAPI GET /health on loopback (optional server-only API_ORIGIN). The only success payload is {"status":"ok"}. Timeouts, malformed responses and failed requests display an unavailable state. No Drive or database access occurs.
+
+api/main.py owns the application. tests/ checks the API contract and tracker invariants. scripts/verify.py runs static checks, tests and a production build, then probes both services over HTTP on temporary ports. The smoke check owns and cleans up its processes.
+
+## Planned boundaries
+
+- app/ uses TypeScript, Tailwind and shadcn/ui as controls become necessary. Keep hooks and API client separate. Never expose Google credentials or raw embeddings.
+- api/ routes delegate to services for Drive API v3, indexing, matching and zipfile. Keep authorization middleware and SQLite queries separate. Use one backend with one indexing writer and durable storage on the hosted server.
+- Organizer-only operations connect Drive, start/resume indexing and read aggregate status. Resolve only authorized descendants of the configured root. Handle page tokens, file changes and permission failures.
+- Pillow and OpenCV decode and orient in memory. InsightFace produces face rectangles and embeddings. Persist successful file data transactionally. Discard raw temporary images.
+- Authenticated friend operations cover consent, reference upload/deletion, search, feedback and original/ZIP downloads. Check ownership and allowed photo IDs on every request. NumPy compares normalized vectors. Timestamp neighbors provide suggestions only.
+
+## Proposed SQLite tables
+
+| Table | Keys and data |
+| --- | --- |
+| photos | Drive ID primary key, revision, capture time, MIME type, indexing state |
+| faces | ID, photo FK, box, model version, vector blob, quality |
+| index_runs | ID, state, checkpoint, counts, sanitized error codes |
+| friends | ID, access state, consent version and time |
+| reference_faces | ID, friend FK, model version, vector blob |
+| feedback | friend FK + face FK unique pair, answer, time |
+
+Index faces by photo and photos by capture time. Tie vectors to model versions. Delete personal references and feedback together. Define collection removal and retention rules before indexing. Never send identifiers, image bytes, filenames or vectors to logs. Keep databases and backups private and outside Git.
