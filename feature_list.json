@@ -47,7 +47,9 @@
     ],
     "acceptanceCriteria": [
       "Validate detection, boxes and SQLite embeddings on a small approved Drive batch",
-      "Repeat skips unchanged files and reports counts and errors"
+      "Repeat skips unchanged files and reports counts and errors",
+      "After 100 indexed images and 7 new uploads, process only the 7. A rename or move within the tree triggers no extra image downloads or inference",
+      "Resume after interruption, retry failed images and catch additions during a scan. Verify pause and measure CPU, RAM and throughput on a small real batch"
     ],
     "verificationCommands": [
       "npm run verify",
