@@ -26,6 +26,10 @@ The model installer fetches pinned files from OpenCV Zoo and checks both SHA-256
 
 Choose **Eco (1)** for one transfer at a time, **Balanced (2)** for two concurrent reads by default or **Turbo (4)** for four. Higher concurrency uses more bandwidth and RAM. If Drive is limiting requests or memory use is high, switch to a lower setting. The time estimate appears after five completed attempts and includes scan time.
 
+**Adaptive (4–20)** starts at 12 downloads when memory allows. The number beside the time estimate is the current limit. Remi measures completed attempts per second over 40 photos at a time. It tries a higher limit, reverses direction when throughput drops and favors fewer connections when the rate levels off. File sizes and other network activity can affect the estimate.
+
+Adaptive halves the limit on Drive retry or network error signals, down to four. Below 4 GiB of available RAM it caps the limit at eight, and below 2 GiB it caps it at four. Reads already in progress finish before the lower limit takes full effect. Choose Eco or Balanced to reduce memory and bandwidth use further. Each launch defaults to Balanced, so reselect Adaptive before resuming.
+
 To change modes during a run, click **Pause** and wait for the active reads to settle. Close the old organizer after **Resume** appears if you updated the code. Reopen Remi-Organizer.cmd, select the speed, confirm consent and click **Resume**. The full-run checkbox is unnecessary on resume. Downloads waiting for processing may be fetched again. Completed unchanged photos stay indexed. Only the saved batch resumes, even when it contains more than 50 photos.
 
 ## Storage and removal

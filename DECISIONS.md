@@ -14,6 +14,10 @@ The owner created the shared Drive folder. Keep source access read-only. The nam
 
 Use [Vercel Hobby](https://vercel.com/docs/plans/hobby) for Next.js and [Render Free](https://render.com/docs/free) for FastAPI. Budget is INR 0. Do not enable paid resources, automatic upgrades or billable overages. Free web services lose SQLite files on spin-down, restart and redeploy. [Persistent disks](https://render.com/docs/disks) require paid hosting. Durable storage remains unresolved. Get approval before changing the architecture. Do not put biometric data in the shared photo folder or Git.
 
+## Adaptive downloads
+
+Keep Balanced as the low-impact default. Expose Adaptive separately so an organizer can choose higher bandwidth and memory use at a manual start or resume. Start at 12 under normal memory conditions. Probe in steps of four over 40 attempts, favoring lower concurrency within a 5% throughput difference. Respond to retries and memory pressure sooner. A fixed 20-reader setting could commit extra RAM and bandwidth even on a saturated connection. Keep the same CPU extractor, SQLite schema and batch identity.
+
 ## Indexing speed
 
 Four already indexed photos took 2.29–3.11 seconds each to fetch and 0.18–0.27 seconds each to decode and process on CPU. OpenCV 5.1 detected the RTX 4050 via OpenCL but warned that its graph engine could not honor the requested target. Keep the working CPU models and version. Avoid a driver or runtime change during an active batch. Use separate sessions for overlapping reads, bounded at four to limit memory and Drive request pressure. Default to two.

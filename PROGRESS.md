@@ -2,7 +2,12 @@
 
 ## Next Steps
 
-For the organizer to switch an active batch to Turbo, pause and wait for Resume, close the old window, reopen Remi-Organizer.cmd, choose Turbo, confirm consent and click Resume. Compare photos/min after several minutes. Do not start a batch automatically.
+To switch an active batch, pause and wait for Resume, close the old window, reopen Remi-Organizer.cmd, choose Adaptive (4–20), confirm consent and click Resume. Compare photos/min after a few 40-photo windows. Do not start a batch automatically.
+
+## Adaptive download checkpoint
+
+- Baseline Windows initialization passed 38 tests. The updated Drive and recovery suite passed 24 targeted tests. Hidden desktop checks passed, including a simulated 120-photo Adaptive resume, mode locking, ETA and cleanup of all sessions.
+- The same 20 already indexed photos (198 MiB) took 115.47 s at 4 connections, 78.36 s at 12 and 65.80 s at 20. All 60 checksum comparisons passed. These are single transfer-only trials while the current organizer also used the network. No live batch was started, paused or edited. Actual adaptive indexing throughput needs an organizer run.
 
 ## F02 speed tuning
 

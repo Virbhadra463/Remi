@@ -99,9 +99,12 @@
       "Display the target in the organizer. Preserve fixed modes, bounded reads, manual pause and resume, checksums and a single index writer."
     ],
     "verificationCommands": ["npm run verify", "uv run --locked python -m scripts.check_organizer", "uv run --locked pytest tests/test_f02.py"],
-    "status": "in_progress",
-    "evidence": [],
-    "testedAt": null
+    "status": "passed",
+    "evidence": [
+      "24 targeted tests passed including window growth, slowdown, memory ceilings, retry signals, pause and saved-batch recovery. Hidden organizer processed 120 synthetic photos on Adaptive resume and closed all sessions.",
+      "Same 20 previously indexed photos (198 MiB) at 4, 12 and 20 connections took 115.47, 78.36 and 65.80 seconds. All 60 checksums matched. Transfer comparison only, concurrent with manual indexing."
+    ],
+    "testedAt": "2026-12-16T22:27:05+05:30"
   },
   {
     "id": "F03",

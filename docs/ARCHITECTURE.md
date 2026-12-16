@@ -26,7 +26,9 @@ POST /api/download accepts 1 to 10,000 unique opaque keys and an archive flag. T
 
 ## Organizer transfer concurrency
 
-The completed metadata scan supplies one inventory for up to four independent authenticated Drive sessions. Each session has at most one outstanding read. The indexing thread consumes results in batch order and runs the existing CPU extractor and SQLite writer. Pause stops replenishing the window and waits for active transfers. Uncommitted items remain pending. No worker scans, persists data or starts another batch.
+The completed metadata scan supplies one inventory for up to four independent Drive sessions in fixed modes or up to 20 in Adaptive. Each session has at most one outstanding read. The indexing thread consumes results in batch order and runs the existing CPU extractor and SQLite writer. Pause stops replenishing the window and waits for active transfers. Uncommitted items remain pending. No worker scans, persists data or starts another batch.
+
+Adaptive uses a per-run limit and a shared event for Drive retries and transport failures. Only the indexing thread changes the limit. It samples available RAM after each attempt and compares throughput every 40 attempts. When reducing the limit it drains the queue before scheduling replacements. Fixed modes bypass the controller. No tuning state or additional photo data is persisted.
 
 ## Current indexing tables
 
