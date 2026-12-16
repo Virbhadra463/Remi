@@ -1,6 +1,6 @@
 # Phase 2 checkpoint · 2026-12-16
 
-F00 passed. Initial verified snapshot is c7f9886. Use git log -1 for the latest checkpoint and origin/main on GitHub (Virbhadra463/Remi) for shared history. F01 passed with live read-only Drive access. F02 awaits manual recovery of the first batch. F03 has not started.
+F00 passed. Initial verified snapshot is c7f9886. Use git log -1 for the latest checkpoint and origin/main on GitHub (Virbhadra463/Remi) for shared history. F01 passed with live read-only Drive access. F02 first batch recovered. Review before expanding. F03 local preview implemented while F02 verification remains open.
 
 ## F02 results
 
@@ -22,8 +22,12 @@ F00 passed. Initial verified snapshot is c7f9886. Use git log -1 for the latest 
 - Ruff, mypy, pytest (2 passed), ESLint, tsc and Next.js production build passed. scripts/verify.py observed API unavailable on the live page, then HTTP 200 at /health and API connected on refresh. Temporary servers exited.
 - Bash syntax checked only. No Unix runtime or interactive browser test. npm warned about ESLint 9 support and Starlette warned about the httpx test adapter. Review compatible replacements during tooling maintenance.
 
-## Resume F02 only
+## F02 remaining verification
 
-1. First 50 stopped at 1 JPEG success, 31 invalid_image failures (23 DNG, 8 HEIC), 18 pending. Both formats decoded on real samples after installing rawpy and pillow-heif. No face extraction in diagnostics. Check for an organizer-started batch with uv run --locked python -m scripts.check_index. Never start the batch automatically.
-2. The owner launches Remi-Organizer.cmd, confirms consent and clicks Retry + finish batch to process the 49 unfinished photos without changing the test set. Review elapsed time, CPU, sampled peak RAM, photos per minute, failures and face boxes before expanding.
-3. Record real results and update F02 only after acceptance. F03 selfie matching and deletion depend on F02. No hosted app deployed.
+1. The first run paused with 31 HEIC/DNG failures. After adding format support the organizer retried successfully. All 50 entries match stored checksums and model versions. The local index contains 84 detections on 43 photos. Seven have no detections. No failures or pending items remain.
+2. SQLite and foreign keys, bounding box ranges, detection score ranges and 128-dimensional unit vectors passed scripts.check_index. Counts do not establish recognition accuracy. Review sample boxes and zero-detection photos before expanding.
+3. Final retry performance readings were displayed only on the organizer. Capture them if available. Never substitute the failed run's readings. Do not start another run automatically. No real snapshot has been published by the agent. F03 acceptance remains pending.
+
+## F03 next steps
+
+Local preview and isolated API checks implemented. npm run verify passed with 26 tests, production build and HTTP smoke. Read-only self-retrieval ranked the correct source first for 84/84 stored vectors. This does not measure real selfie precision. The owner can launch Remi-Selfie.cmd to try a fresh single-face selfie locally. Check candidate counts before gallery work. F02 successful retry performance and visual acceptance remain open. Only 50 photos were present in the local database at verification.

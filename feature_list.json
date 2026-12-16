@@ -68,9 +68,9 @@
     "evidence": [
       "19 automated tests passed, including incremental 100+7, zero-face persistence, overlap rejection, pause/resume, retry, rollback and synthetic encrypted snapshot checks.",
       "Both hash-verified models executed on generated input. Hidden organizer control test passed. Turso live SELECT 1 and encrypted synthetic write/read/cleanup passed.",
-      "Initial manual run paused after 1 JPEG success and 31 unsupported camera images. Verified in-memory HEIC and DNG decoding on two previously failed samples. Targeted retry passed on a synthetic replica. Real retry pending."
+      "Real manual retry completed. All 50 saved entries match ID, checksum and model in photos. 84 detections on 43 photos, 7 with none. No failures or pending work. SQLite checks, normalized boxes and all 128-element vector norms passed. Final performance readings and visual review outstanding."
     ],
-    "testedAt": "2026-12-16T11:43:07.451511+00:00"
+    "testedAt": "2026-12-16T11:52:00.774863+00:00"
   },
   {
     "id": "F03",
@@ -87,9 +87,12 @@
       "npm run verify",
       "uv run pytest tests/test_f03.py"
     ],
-    "status": "pending",
-    "evidence": [],
-    "testedAt": null
+    "status": "blocked",
+    "evidence": [
+      "Owner requested starting F03 while F02 performance and visual verification remain open. No pass claimed.",
+      "26 tests pass, including synthetic consent, isolation, deletion and launcher checks. 84 of 84 stored vectors rank their own source first. No fresh selfie accuracy claim."
+    ],
+    "testedAt": "2026-12-16T11:56:20.879809+00:00"
   },
   {
     "id": "F04",

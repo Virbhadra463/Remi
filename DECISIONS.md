@@ -31,3 +31,7 @@ Keep the desktop controls and working SQLite index on the organizer PC. Use its 
 ## F02 camera formats and recovery
 
 Live files exposed unsupported HEIC and DNG formats. Decode in memory with pillow-heif and rawpy. Keep working JPEG results and the saved queue. The explicit retry action attempts only failed and pending entries matching the saved content and model.
+
+## F03 local preview
+
+Owner requested moving on while final F02 performance and visual review remain outstanding. Keep both tracker items unpassed until verified. Use temporary per-user references so selfie data stays out of SQLite, logs and hosted snapshots. Provide a local one-time check before the Phase 3 gallery.

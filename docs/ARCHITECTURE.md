@@ -34,3 +34,11 @@ See [organizer instructions](INDEXING.md). The desktop entry point owns manual a
 | feedback | friend FK + face FK unique pair, answer, time |
 
 Index faces by photo and photos by capture time. Tie vectors to model versions. Delete personal references and feedback together. Define collection removal and retention rules before indexing. Never send identifiers, image bytes, filenames or vectors to logs. Keep databases and backups private and outside Git.
+
+## F03 local search preview
+
+Remi-Selfie.cmd opens a consent prompt and reads a selected selfie only after acceptance. It reports a candidate count and drops the temporary reference. No credentials required for this single-user Windows preview. Never expose this checkout to other users.
+
+The optional FastAPI /api/search routes are local development only. They fail closed without REMI_SEARCH_KEYS. Use a separate high-entropy bearer key for each tester and a single worker bound to loopback. Never expose this preview through a proxy. POST a raw selfie up to 12 MiB with an image content type, Authorization Bearer and X-Face-Consent set to yes. GET recomputes suggestions. DELETE clears only the caller's in-memory reference. A server restart clears all references. These routes must stay disabled on hosted instances until friend authorization is verified.
+
+NumPy compares normalized SFace embeddings of the same model in blocks. Return the best face per photo with its normalized box and caller-specific opaque key. The provisional 0.40 cosine threshold needs real selfie evaluation. No Drive media is served here.
