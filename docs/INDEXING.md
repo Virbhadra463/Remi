@@ -1,0 +1,35 @@
+# Remi organizer
+
+## First run
+
+The organizer runs on the trusted Windows account that owns this checkout and [Drive credentials](DRIVE.md). Keep other users out of this Windows account. The desktop tool has no network listener. Starting the website, receiving uploads and opening the organizer never start a scan.
+
+On a fresh checkout run init.ps1, then run these commands from the root.
+
+    uv run --locked python -m api.models
+    uv run --locked python -m scripts.check_models
+    uv run --locked python -m scripts.check_organizer
+
+The model installer fetches pinned files from OpenCV Zoo and checks both SHA-256 values. The checks use generated images and an isolated temporary database.
+
+1. Double-click Remi-Organizer.cmd. Confirm consent for everyone in the photos, including new uploads. If consent is missing, exclude those images from the source before indexing.
+2. Click **Index new photos** once. The first run attempts up to 50 new or changed images. Original files stay on Drive. The program downloads one photo at a time into memory, uses two OpenCV threads and records each successful result, including zero faces.
+3. **Pause** takes effect between photos after the current operation finishes. Closing while busy requests a pause. Reopen and explicitly click **Resume** to recheck membership and finish only the saved batch. New uploads wait for another start.
+4. Check the displayed errors, elapsed time, average process CPU share, sampled peak working set and photos per minute. Run the following read-only validation. It checks SQLite integrity, normalized box ranges and vector lengths and norms. It cannot judge recognition accuracy.
+
+       uv run --locked python -m scripts.check_index
+
+5. Review the small batch before expanding. The next run defaults to 50 again. The optional full-run checkbox includes all remaining items for one click. A failure is eligible on a future new run, after untried photos. Drive files with no checksum or over 40 MiB, unsupported formats, invalid images or images exceeding 60 megapixels can fail.
+
+## Storage and removal
+
+Local SQLite at data/remi.sqlite3 contains sensitive unencrypted embeddings, file identifiers and checksums. Keep the PC protected and the directory outside shared or synced folders. No original photo is stored. Remove a photo from the source and manually run a complete metadata scan to invalidate its records. Replaced and removed records are invalidated before new processing. Failed or incomplete listings do not reconcile the index. Never distribute the index. Retire the local index and any hosted copies when the trip service ends.
+
+## Optional Turso Free snapshot
+
+Use a dedicated [Turso](https://app.turso.tech/) libSQL database, one publisher and no paid overages. Set TURSO_DATABASE_URL (libsql://…turso.io) and a database-specific write token TURSO_AUTH_TOKEN in .env.local. Never use a public frontend variable. The first command below only checks connectivity. The second is an explicit publication of private data and requires consent covering hosted storage.
+
+    uv run --locked python -m api.hosted
+    uv run --locked python -m api.hosted --publish
+
+Publication creates secrets/index.key on first use. Keep a secure backup separate from the database. Losing the key makes the snapshot unreadable. The publisher encrypts the full SQLite snapshot with AES-256-GCM, uploads chunks using the [libSQL HTTP API](https://docs.turso.tech/sdk/http/quickstart), verifies a round trip and then changes the active generation. Interrupted uploads can leave inactive encrypted chunks until the next successful publication. Every publish transfers a full snapshot, so check plan usage. There is no automatic synchronization. A hosted snapshot remains stale until republished. For a complete wipe remove the dedicated hosted database and local copies in accordance with provider retention. Hosted search and friend reference deletion are separate future work.

@@ -58,11 +58,19 @@
     ],
     "verificationCommands": [
       "npm run verify",
-      "uv run pytest tests/test_f02.py"
+      "uv run --locked pytest tests/test_f02.py tests/test_hosted.py",
+      "uv run --locked python -m scripts.check_models",
+      "uv run --locked python -m scripts.check_organizer",
+      "uv run --locked python -m scripts.check_turso",
+      "uv run --locked python -m scripts.check_index"
     ],
-    "status": "pending",
-    "evidence": [],
-    "testedAt": null
+    "status": "blocked",
+    "evidence": [
+      "19 automated tests passed, including incremental 100+7, zero-face persistence, overlap rejection, pause/resume, retry, rollback and synthetic encrypted snapshot checks.",
+      "Both hash-verified models executed on generated input. Hidden organizer control test passed. Turso live SELECT 1 and encrypted synthetic write/read/cleanup passed.",
+      "Awaiting organizer click for initial real Drive batch, aggregate box/vector verification, resource measurements and visual review. No real indexing started by the agent."
+    ],
+    "testedAt": "2026-12-16T11:34:36.832206+00:00"
   },
   {
     "id": "F03",

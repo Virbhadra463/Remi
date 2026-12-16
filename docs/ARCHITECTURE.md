@@ -13,12 +13,16 @@ See [Drive setup](DRIVE.md). api/check_drive.py loads server-only settings and c
 ## Planned boundaries
 
 - app/ uses TypeScript, Tailwind and shadcn/ui as controls become necessary. Keep hooks and API client separate. Never expose Google credentials or raw embeddings.
-- api/ routes delegate to services for Drive API v3, indexing, matching and zipfile. Keep authorization middleware and SQLite queries separate. Use one backend with one indexing writer. Target Vercel Hobby for Next.js and Render Free for FastAPI. Render local SQLite is temporary. Durable storage must be approved and verified before hosted indexing.
+- api/ routes delegate to services for Drive API v3, indexing, matching and zipfile. Keep authorization middleware and SQLite queries separate. Use one backend with one indexing writer. Target Vercel Hobby for Next.js and Render Free for FastAPI. Render local SQLite is temporary. The approved durable copy is an encrypted, manually published Turso Free libSQL snapshot. Live verification remains pending.
 - Organizer-only operations connect Drive, start/resume indexing and read aggregate status. Resolve only authorized descendants of the configured root. Handle page tokens, file changes and permission failures. Require an authenticated organizer action for each start or resume. Reject overlapping runs. Each start performs one paginated metadata scan of the folder tree and processes the resulting batch, then stops. No background polling, upload triggers or automatic restart. Resume only the saved batch on explicit request. Compare Drive ID and content checksum against successful records before fetching bytes. A rename or move within the tree only updates metadata. Replace changed content transactionally. Commit each successful result including zero faces. Retry failures separately. Reconcile removals only after complete scans and check access before serving. For local runs, start with one image at a time and two inference threads, then measure performance. A future Drive changes cursor can reduce listing work if needed.
-- Pillow and OpenCV decode and orient in memory. InsightFace produces face rectangles and embeddings. Persist successful file data transactionally. Discard raw temporary images.
+- Pillow and OpenCV decode and orient in memory. OpenCV YuNet detects faces and five landmarks. SFace produces normalized 128-element embeddings. Persist successful file data transactionally. Discard raw temporary images.
 - Authenticated friend operations cover consent, reference upload/deletion, search, feedback and original/ZIP downloads. Check ownership and allowed photo IDs on every request. NumPy compares normalized vectors. Timestamp neighbors provide suggestions only.
 
-## Proposed SQLite tables
+## Current indexing tables
+
+See [organizer instructions](INDEXING.md). The desktop entry point owns manual authorization under the local Windows account. api/indexing.py coordinates Drive and api/vision.py. api/index_store.py holds a single-writer lock across one run and commits one photo at a time. photos stores ID, checksum and model, faces holds relative boxes, score and float32 vector, batch stores the last queue and outcomes, failures tracks retry priority. api/hosted.py publishes only on explicit request. Remote storage is independent from the unsynced local index.
+
+## Proposed expanded SQLite tables
 
 | Table | Keys and data |
 | --- | --- |

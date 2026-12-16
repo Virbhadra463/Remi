@@ -1,6 +1,12 @@
-# Phase 1 checkpoint · 2026-12-16
+# Phase 2 checkpoint · 2026-12-16
 
-F00 passed. Initial verified snapshot is c7f9886. Use git log -1 for the latest checkpoint and origin/main on GitHub (Virbhadra463/Remi) for shared history. F01 passed with live read-only Drive access. No indexing started.
+F00 passed. Initial verified snapshot is c7f9886. Use git log -1 for the latest checkpoint and origin/main on GitHub (Virbhadra463/Remi) for shared history. F01 passed with live read-only Drive access. F02 awaits a manual test. F03 has not started.
+
+## F02 results
+
+- Read docs/INDEXING.md. The owner approved YuNet and SFace, local SQLite and Turso Free. Consent confirmed for the current collection. Keep manual start and resume only.
+- CPU dependencies installed. Both pinned models verified. Synthetic model inference, hidden desktop controls and 19 tests passed. Existing Starlette adapter warning and OpenCV backend warnings remain. No real face accuracy or resource claims yet.
+- Live Turso connection and encrypted synthetic round trip passed with isolated test tables removed. No real snapshot published. Local storage is private but unencrypted. The optional hosted snapshot is encrypted and manual.
 
 ## F01 results
 
@@ -16,9 +22,8 @@ F00 passed. Initial verified snapshot is c7f9886. Use git log -1 for the latest 
 - Ruff, mypy, pytest (2 passed), ESLint, tsc and Next.js production build passed. scripts/verify.py observed API unavailable on the live page, then HTTP 200 at /health and API connected on refresh. Temporary servers exited.
 - Bash syntax checked only. No Unix runtime or interactive browser test. npm warned about ESLint 9 support and Starlette warned about the httpx test adapter. Review compatible replacements during tooling maintenance.
 
-## Next feature F02
+## Resume F02 only
 
-1. Follow AGENTS.md startup. Future test filenames in feature_list.json are planned and must be created with each item.
-2. The supplied folder ID is in ignored .env.local on this PC. On another machine restore it privately. The organizer created and owns the folder. Use the dedicated Viewer service account in docs/DRIVE.md. Credential files stay outside version control.
-3. F02 requires organizer-triggered incremental indexing only. Test idle uploads, manual start and manual resume in low-impact mode. Local execution and Turso remain proposals. No indexing until F02 and consent. Use a small approved real batch before expanding.
-4. Remi design reference captured in docs/PRODUCT.md. Vercel Hobby and Render Free only. Resolve durable storage before hosted indexing and test inference memory and download quotas before release.
+1. Check for an organizer-started batch with uv run --locked python -m scripts.check_index. Never start the batch automatically.
+2. The owner launches Remi-Organizer.cmd, confirms consent and clicks Index new photos once for up to 50 photos. Review elapsed time, CPU, sampled peak RAM, photos per minute, failures and face boxes before expanding.
+3. Record real results and update F02 only after acceptance. F03 selfie matching and deletion depend on F02. No hosted app deployed.
