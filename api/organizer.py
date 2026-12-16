@@ -13,7 +13,7 @@ from google.auth.exceptions import GoogleAuthError
 
 from api.check_drive import ROOT, connect
 from api.drive import DriveError
-from api.index_store import IndexStateError, pending, writer
+from api.index_store import IndexStateError, pending, retryable, writer
 from api.indexing import Progress, run
 from api.vision import OpenCVFaces
 
@@ -111,6 +111,17 @@ class Organizer:
             pady=8,
         )
         self.stop.pack(side="left", padx=12)
+        self.retry = tk.Button(
+            buttons,
+            text="Retry + finish batch",
+            command=lambda: self.begin(retry=True),
+            font=("Segoe UI", 11),
+            relief="flat",
+            padx=10,
+            pady=8,
+        )
+        self.retry.pack(side="left")
+        self.failed = 0
         self.resume = False
         self.refresh()
         self.controls()
@@ -121,11 +132,14 @@ class Organizer:
         try:
             with writer(DB) as db:
                 self.resume = pending(db) > 0
+                self.failed = retryable(db)
                 count = db.execute("SELECT count(*) FROM photos").fetchone()[0]
                 self.status.set(f"{count:,} photos indexed locally")
                 self.expand.set(False)
                 self.full.configure(
-                    state="normal" if count and not self.resume else "disabled"
+                    state="normal"
+                    if count and not self.resume and not self.failed
+                    else "disabled"
                 )
         except (IndexStateError, sqlite3.Error, OSError):
             self.status.set(
@@ -139,11 +153,12 @@ class Organizer:
     def controls(self) -> None:
         enabled = self.consent.get() and not self.busy
         self.start.configure(state="normal" if enabled else "disabled")
+        self.retry.configure(state="normal" if enabled and self.failed else "disabled")
         self.stop.configure(
             state="normal" if self.busy and not self.pause.is_set() else "disabled"
         )
 
-    def begin(self) -> None:
+    def begin(self, retry: bool = False) -> None:
         if self.busy or not self.consent.get():
             return
         self.pause.clear()
@@ -158,11 +173,11 @@ class Organizer:
         self.full.configure(state="disabled")
         Thread(
             target=self.work,
-            args=(self.resume, None if self.expand.get() else 50),
+            args=(self.resume, None if self.expand.get() else 50, retry),
             daemon=False,
         ).start()
 
-    def work(self, resume: bool, limit: int | None) -> None:
+    def work(self, resume: bool, limit: int | None, retry: bool) -> None:
         try:
             engine = OpenCVFaces()
             drive = connect()
@@ -173,6 +188,7 @@ class Organizer:
                     engine,
                     consent=True,
                     resume=resume,
+                    retry=retry,
                     limit=limit,
                     pause=self.pause,
                     report=self.events.put,

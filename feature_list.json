@@ -58,7 +58,7 @@
     ],
     "verificationCommands": [
       "npm run verify",
-      "uv run --locked pytest tests/test_f02.py tests/test_hosted.py",
+      "uv run --locked pytest tests/test_f02.py tests/test_hosted.py tests/test_recovery.py",
       "uv run --locked python -m scripts.check_models",
       "uv run --locked python -m scripts.check_organizer",
       "uv run --locked python -m scripts.check_turso",
@@ -68,9 +68,9 @@
     "evidence": [
       "19 automated tests passed, including incremental 100+7, zero-face persistence, overlap rejection, pause/resume, retry, rollback and synthetic encrypted snapshot checks.",
       "Both hash-verified models executed on generated input. Hidden organizer control test passed. Turso live SELECT 1 and encrypted synthetic write/read/cleanup passed.",
-      "Awaiting organizer click for initial real Drive batch, aggregate box/vector verification, resource measurements and visual review. No real indexing started by the agent."
+      "Initial manual run paused after 1 JPEG success and 31 unsupported camera images. Verified in-memory HEIC and DNG decoding on two previously failed samples. Targeted retry passed on a synthetic replica. Real retry pending."
     ],
-    "testedAt": "2026-12-16T11:34:36.832206+00:00"
+    "testedAt": "2026-12-16T11:43:07.451511+00:00"
   },
   {
     "id": "F03",

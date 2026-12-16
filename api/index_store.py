@@ -55,12 +55,21 @@ def pending(db: sqlite3.Connection) -> int:
     )
 
 
+def retryable(db: sqlite3.Connection) -> int:
+    return int(
+        db.execute(
+            "SELECT count(*) FROM batch WHERE outcome NOT IN ('ok','deferred')"
+        ).fetchone()[0]
+    )
+
+
 def plan(
     db: sqlite3.Connection,
     items: Sequence[Item],
     model: str,
     limit: int | None,
     resume: bool,
+    retry: bool = False,
 ) -> tuple[list[str], int]:
     current = {p.id: p.md5Checksum for p in items}
     with db:
@@ -74,7 +83,11 @@ def plan(
                 done.add(key)
             else:
                 db.execute("DELETE FROM photos WHERE id=?", (key,))
-        if resume:
+        if retry:
+            db.execute(
+                "UPDATE batch SET outcome=NULL WHERE outcome NOT IN ('ok','deferred')"
+            )
+        if resume or retry:
             for key, checksum, version in db.execute(
                 "SELECT id,checksum,model FROM batch WHERE outcome IS NULL"
             ).fetchall():

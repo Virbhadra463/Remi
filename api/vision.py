@@ -1,12 +1,10 @@
 """CPU-only extraction from in-memory Drive content."""
 
-from io import BytesIO
-
 import cv2
 import numpy as np
 from numpy.typing import NDArray
-from PIL import Image, ImageOps
 
+from api.decoding import decode
 from api.index_store import Face
 from api.indexing import ImageError
 from api.models import REV, paths
@@ -28,19 +26,12 @@ class OpenCVFaces:
         vector = np.asarray(self.recognizer.feature(aligned), dtype="<f4").reshape(-1)
         norm = float(np.linalg.norm(vector))
         if vector.size != 128 or not np.isfinite(norm) or norm <= 0:
-            raise ImageError
+            raise ImageError("invalid_embedding")
         return (vector / norm).astype("<f4").tobytes()
 
     def extract(self, data: bytes) -> list[Face]:
         try:
-            with Image.open(BytesIO(data)) as source:
-                if source.width * source.height > 60000000 or min(source.size) < 32:
-                    raise ImageError
-                source.thumbnail((1280, 1280))
-                rgb = ImageOps.exif_transpose(source).convert("RGB")
-                image = np.ascontiguousarray(
-                    np.asarray(rgb)[:, :, ::-1], dtype=np.uint8
-                )
+            image = decode(data)
             h, w = image.shape[:2]
             self.detector.setInputSize((w, h))
             _, rows = self.detector.detect(image)
@@ -59,11 +50,5 @@ class OpenCVFaces:
                             Face(box, float(row[-1]), self.embedding(image, row))
                         )
             return result
-        except (
-            OSError,
-            ValueError,
-            SyntaxError,
-            Image.DecompressionBombError,
-            cv2.error,
-        ):
-            raise ImageError from None
+        except (ValueError, cv2.error):
+            raise ImageError("inference_failed") from None

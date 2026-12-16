@@ -1,6 +1,6 @@
 # Phase 2 checkpoint · 2026-12-16
 
-F00 passed. Initial verified snapshot is c7f9886. Use git log -1 for the latest checkpoint and origin/main on GitHub (Virbhadra463/Remi) for shared history. F01 passed with live read-only Drive access. F02 awaits a manual test. F03 has not started.
+F00 passed. Initial verified snapshot is c7f9886. Use git log -1 for the latest checkpoint and origin/main on GitHub (Virbhadra463/Remi) for shared history. F01 passed with live read-only Drive access. F02 awaits manual recovery of the first batch. F03 has not started.
 
 ## F02 results
 
@@ -24,6 +24,6 @@ F00 passed. Initial verified snapshot is c7f9886. Use git log -1 for the latest 
 
 ## Resume F02 only
 
-1. Check for an organizer-started batch with uv run --locked python -m scripts.check_index. Never start the batch automatically.
-2. The owner launches Remi-Organizer.cmd, confirms consent and clicks Index new photos once for up to 50 photos. Review elapsed time, CPU, sampled peak RAM, photos per minute, failures and face boxes before expanding.
+1. First 50 stopped at 1 JPEG success, 31 invalid_image failures (23 DNG, 8 HEIC), 18 pending. Both formats decoded on real samples after installing rawpy and pillow-heif. No face extraction in diagnostics. Check for an organizer-started batch with uv run --locked python -m scripts.check_index. Never start the batch automatically.
+2. The owner launches Remi-Organizer.cmd, confirms consent and clicks Retry + finish batch to process the 49 unfinished photos without changing the test set. Review elapsed time, CPU, sampled peak RAM, photos per minute, failures and face boxes before expanding.
 3. Record real results and update F02 only after acceptance. F03 selfie matching and deletion depend on F02. No hosted app deployed.

@@ -27,3 +27,7 @@ Use a dedicated service account with Viewer sharing on the trip folder and drive
 The owner approved YuNet and SFace instead of InsightFace default pretrained models, whose [terms](https://pypi.org/project/insightface/) limit use to non-commercial research. Use pinned [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) and [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) with the CPU build of OpenCV. The owner confirmed consent for the current collection. Reconfirm for each manual run because new uploads can include other people.
 
 Keep the desktop controls and working SQLite index on the organizer PC. Use its OS account boundary to avoid a public control route. The initial 50-photo cap limits load and allows review. The approved hosted option is a separate Turso Free libSQL database holding an explicitly published encrypted snapshot. Keep the encryption key independent. No automatic sync or paid services.
+
+## F02 camera formats and recovery
+
+Live files exposed unsupported HEIC and DNG formats. Decode in memory with pillow-heif and rawpy. Keep working JPEG results and the saved queue. The explicit retry action attempts only failed and pending entries matching the saved content and model.

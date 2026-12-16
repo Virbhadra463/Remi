@@ -8,7 +8,16 @@ from time import monotonic, process_time
 from typing import Protocol
 
 from api.drive import DriveError, Inventory
-from api.index_store import Face, IndexStateError, fail, pending, plan, save, writer
+from api.index_store import (
+    Face,
+    IndexStateError,
+    fail,
+    pending,
+    plan,
+    retryable,
+    save,
+    writer,
+)
 
 
 class Source(Protocol):
@@ -47,6 +56,7 @@ def run(
     *,
     consent: bool,
     resume: bool = False,
+    retry: bool = False,
     limit: int | None = 50,
     pause: Event | None = None,
     report: Callable[[Progress], None] | None = None,
@@ -66,14 +76,16 @@ def run(
             report(replace(stats))
 
     with writer(path) as db:
-        if bool(pending(db)) != resume:
+        if retry and not retryable(db):
+            raise IndexStateError("nothing_to_retry")
+        if not retry and bool(pending(db)) != resume:
             raise IndexStateError(
                 "resume_required" if not resume else "nothing_to_resume"
             )
         emit("scanning")
         items = source.scan().photos
         stats.total = len(items)
-        keys, stats.skipped = plan(db, items, engine.version, limit, resume)
+        keys, stats.skipped = plan(db, items, engine.version, limit, resume, retry)
         checksums = {item.id: item.md5Checksum for item in items}
         stats.scheduled = len(keys)
         emit("processing")
@@ -86,9 +98,7 @@ def run(
                     raise DriveError("checksum_missing")
                 faces = engine.extract(source.read_photo(key))
             except (DriveError, ImageError) as exc:
-                stats.last_error = (
-                    str(exc) if isinstance(exc, DriveError) else "invalid_image"
-                )
+                stats.last_error = str(exc) or "invalid_image"
                 fail(db, key, stats.last_error)
                 stats.failed += 1
             else:
