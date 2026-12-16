@@ -8,6 +8,10 @@ Double-click **Remi-Gallery.cmd** from the project folder after initialization. 
 - **Matches** contains ranked candidates. Choose **Delete my face reference** to remove the in-memory reference. Closing a tab alone does not clear server memory. Stopping the server does.
 - The desktop selfie check is separate. Its discarded references cannot be restored. Choose a selfie again in the web gallery.
 
+## Thumbnail loading
+
+The private homepage starts fetching up to eight small previews while you decide what to open. If you open **All photos** immediately, the first tiles may still be arriving from Drive. Scrolling starts loading the next rows before they enter view. Unused browser preloads expire after 20 seconds. The server keeps recently used thumbnails in RAM until eviction or shutdown. No setup or reindexing is required.
+
 ## Review matches
 
 Open a suggestion in **Matches** and check the highlighted face. **Yes** confirms it. **No** rejects that face, so another person in the same photo may appear for review. Both refine this search. **Skip** advances without changing rankings. Use **Undo** on the same screen to reverse the last answer.

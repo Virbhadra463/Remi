@@ -4,6 +4,10 @@
 
 Review the completed batch in the private gallery with a consented selfie. Check a highlighted group shot and the saved original before signing off recognition accuracy.
 
+## Gallery thumbnails
+
+Windows initialization passed 41 tests before edits. On the same eight real thumbnails the backend took 4.70 s before changes, 3.02 s cold and 1.70 s warm after changes. In a separate Chrome run preloading finished 3.72 s after navigation and the first eight tiles appeared 51 ms after clicking All photos. Measurements are single samples. Active browser tests passed lazy loading, fallback and one-use preload behavior. No indexing or hosted storage changes.
+
 ## Repository quick start
 
 Added the root README for Windows setup, gallery use, manual indexing, privacy and troubleshooting. Windows initialization passed 41 tests, lint, types, build and HTTP smoke checks. Verified 10 relative links, six Python entry points, both initialization scripts, check commands and the environment template against the tracked files.

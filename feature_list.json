@@ -154,9 +154,12 @@
       "Verify live timings, invalidation and browser behavior without indexing or storing personal images on disk."
     ],
     "verificationCommands": ["npm run verify", "uv run --locked pytest tests/test_f04.py", "uv run --locked python -m scripts.check_gallery"],
-    "status": "in_progress",
-    "evidence": [],
-    "testedAt": null
+    "status": "passed",
+    "evidence": [
+      "22 targeted tests passed including eviction and live denial after a cache hit. Synthetic Chrome checks passed preloading, fallback and lazy loading.",
+      "Eight real previews took 4.70 s before changes, 3.02 s cold and 1.70 s warm. Chrome showed eight tiles 51 ms after clicking once the 3.72 s homepage preload completed."
+    ],
+    "testedAt": "2026-12-17T00:03:40+05:30"
   },
   {
     "id": "F04",
