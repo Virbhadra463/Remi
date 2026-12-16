@@ -35,3 +35,7 @@ Live files exposed unsupported HEIC and DNG formats. Decode in memory with pillo
 ## F03 local preview
 
 Owner requested moving on while final F02 performance and visual review remain outstanding. Keep both tracker items unpassed until verified. Use temporary per-user references so selfie data stays out of SQLite, logs and hosted snapshots. Provide a local one-time check before the Phase 3 gallery.
+
+## F04 private gallery
+
+The owner requested Phase 3 and access to the indexed collection. Keep All photos organizer-only. Use a fresh loopback session per launch and never send Drive credentials or the thumbnail URLs to the browser. Use locally bundled Gaegu and DM Sans for the scrapbook design. The browser records three silent seconds or accepts a local clip. Sending a selected frame avoids storing video and preserves the existing consent-gated matcher. Remote friends and deployment remain out of scope for this checkpoint.

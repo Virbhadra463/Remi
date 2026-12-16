@@ -2,7 +2,9 @@
 
 ## Running today
 
-The Next.js App Router in app/ renders a dynamic status page. Its server calls FastAPI GET /health on loopback (optional server-only API_ORIGIN). The only success payload is {"status":"ok"}. Timeouts, malformed responses and failed requests display an unavailable state. Startup and health checks do not access Drive or the database.
+The Next.js App Router renders the [private gallery](GALLERY.md) and checks FastAPI GET /health on loopback. Startup and health checks do not access Drive or the database. The launcher creates a random session key, delivered in a URL fragment and removed from the address bar on load. Browser requests present it in an authorization header to a restricted Next route. Stop the launcher to revoke the session. This is a local single-organizer setup.
+
+FastAPI lists opaque per-session keys from SQLite. For each preview it checks the live Drive file checksum and every parent up to the configured root, rejects missing, changed and trashed files, and keeps thumbnail URLs private. Three concurrent preview jobs are allowed. Larger previews use the same orientation handling as indexing. Browser object URLs are released when components unmount. Camera capture and local clip selection happen in the browser. One selected frame is submitted after consent.
 
 api/main.py owns the application. tests/ checks the API contract and tracker invariants. scripts/verify.py runs static checks, tests and a production build, then probes both services over HTTP on temporary ports. The smoke check owns and cleans up its processes.
 

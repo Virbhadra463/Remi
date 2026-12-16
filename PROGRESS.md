@@ -1,4 +1,4 @@
-# Phase 2 checkpoint · 2026-12-16
+# Phase 3 local gallery checkpoint
 
 F00 passed. Initial verified snapshot is c7f9886. Use git log -1 for the latest checkpoint and origin/main on GitHub (Virbhadra463/Remi) for shared history. F01 passed with live read-only Drive access. F02 first batch recovered. Review before expanding. F03 local preview implemented while F02 verification remains open.
 
@@ -28,6 +28,10 @@ F00 passed. Initial verified snapshot is c7f9886. Use git log -1 for the latest 
 2. SQLite and foreign keys, bounding box ranges, detection score ranges and 128-dimensional unit vectors passed scripts.check_index. Counts do not establish recognition accuracy. Review sample boxes and zero-detection photos before expanding.
 3. Final retry performance readings were displayed only on the organizer. Capture them if available. Never substitute the failed run's readings. Do not start another run automatically. No real snapshot has been published by the agent. F03 acceptance remains pending.
 
-## F03 next steps
+## F03 and F04
 
-Local preview and isolated API checks implemented. npm run verify passed with 26 tests, production build and HTTP smoke. Read-only self-retrieval ranked the correct source first for 84/84 stored vectors. This does not measure real selfie precision. The owner can launch Remi-Selfie.cmd to try a fresh single-face selfie locally. Check candidate counts before gallery work. F02 successful retry performance and visual acceptance remain open. Only 50 photos were present in the local database at verification.
+The owner saw one candidate in the desktop selfie check. Correctness remains unconfirmed. Phase 3 requested while F02 and F03 signoff remain open. Local web gallery implemented. Use Remi-Gallery.cmd after building. See docs/GALLERY.md.
+
+- npm run verify passed including 32 tests, lint, type checking, production build and HTTP startup. Chrome with simulated camera and album passed desktop/mobile interaction tests. Reviewed narrow and wide home screens. The browser runner completed with clean shutdown on retry.
+- Live organizer session listed 50 opaque keys. One thumbnail and enlarged Drive preview loaded. Missing credentials were denied. Missing consent, blank JPEG and deletion tested through the real web proxy.
+- Next verify a real search in the gallery and inspect its suggested photo. No physical camera or real selfie used by the agent. Preserve manual indexing. No deployment or publication. Phase 4 feedback controls are outside this change.

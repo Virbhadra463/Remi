@@ -26,6 +26,8 @@ class Item(BaseModel):
     id: DriveID
     mimeType: str
     trashed: bool = False
+    parents: list[DriveID] = Field(default_factory=list)
+    thumbnailLink: str | None = None
     md5Checksum: str | None = None
     size: int | None = Field(default=None, ge=0)
 
@@ -127,6 +129,40 @@ class Drive:
                 params["pageToken"] = token
         self._photos = photos
         return Inventory(len(folders), pages, tuple(photos.values()))
+
+    def indexed_photo(self, file_id: str, checksum: str) -> str | None:
+        """Authorize an indexed file against its live ancestry and revision."""
+
+        def metadata(key: str) -> Item:
+            with self._get(
+                "/" + key,
+                {
+                    "fields": "id,mimeType,trashed,parents,md5Checksum,size,thumbnailLink"
+                },
+            ) as response:
+                item = Item.model_validate(response.json())
+            if item.id != key or item.trashed:
+                raise DriveError("unavailable")
+            return item
+
+        photo = metadata(file_id)
+        if (
+            not photo.mimeType.startswith("image/")
+            or not checksum
+            or photo.md5Checksum != checksum
+        ):
+            raise DriveError("content_changed")
+        seen = {file_id}
+        node = photo
+        while node.id != self.root:
+            if len(node.parents) != 1 or node.parents[0] in seen or len(seen) > 100:
+                raise DriveError("outside_folder")
+            node = metadata(node.parents[0])
+            if node.mimeType != FOLDER:
+                raise DriveError("outside_folder")
+            seen.add(node.id)
+        self._photos[file_id] = photo
+        return photo.thumbnailLink
 
     def read_photo(self, file_id: str) -> bytes:
         photo = self._photos.get(file_id)

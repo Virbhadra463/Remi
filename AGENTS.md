@@ -18,6 +18,7 @@
 - Rerun npm run verify after edits. On Windows use npm.cmd.
 - For manual use run uv run --locked uvicorn api.main:app --host 127.0.0.1 --port 8000
 - In another terminal run npm run dev and visit http://127.0.0.1:3000.
+- For the authenticated local album use Remi-Gallery.cmd after building. See docs/GALLERY.md and run uv run --locked python -m scripts.check_gallery for UI changes.
 - Refresh after starting or stopping the API to check the status.
 - Keep configuration local. See .env.example. For the private F01 check read docs/DRIVE.md. Startup and automated tests need no credentials. Read docs/INDEXING.md for manual indexing, private storage and synthetic verification. Never start a trip batch on behalf of the organizer.
 

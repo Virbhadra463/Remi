@@ -90,7 +90,8 @@
     "status": "blocked",
     "evidence": [
       "Owner requested starting F03 while F02 performance and visual verification remain open. No pass claimed.",
-      "26 tests pass, including synthetic consent, isolation, deletion and launcher checks. 84 of 84 stored vectors rank their own source first. No fresh selfie accuracy claim."
+      "26 tests pass, including synthetic consent, isolation, deletion and launcher checks. 84 of 84 stored vectors rank their own source first. No fresh selfie accuracy claim.",
+      "Owner supplied screenshot of local selfie check returning one candidate. Accuracy unconfirmed."
     ],
     "testedAt": "2026-12-16T11:56:20.879809+00:00"
   },
@@ -107,11 +108,17 @@
     ],
     "verificationCommands": [
       "npm run verify",
-      "uv run pytest tests/test_f04.py"
+      "uv run --locked pytest tests/test_f04.py",
+      "uv run --locked python -m scripts.check_gallery"
     ],
-    "status": "pending",
-    "evidence": [],
-    "testedAt": null
+    "status": "blocked",
+    "evidence": [
+      "Phase 3 implemented by owner request. Formal signoff awaits F02/F03 verification and real match review.",
+      "32 automated tests passed including gallery authorization, stale membership and preview handling. Production build and both startup states passed.",
+      "Headless Chrome with simulated media passed desktop/mobile layouts, lazy loading, pagination to 50, enlargement, upload consent, deletion and camera frame submission. Screens inspected at 1366 and 390 pixels.",
+      "Live gallery returned 50 keys, one Drive preview at 220x165 and 1280x960, denied anonymous access and correctly handled missing consent, no face and deletion. No indexing or publishing."
+    ],
+    "testedAt": "2026-12-16T12:12:23.771376+00:00"
   },
   {
     "id": "F05",
