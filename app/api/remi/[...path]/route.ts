@@ -8,11 +8,12 @@ async function relay(
   const origin = process.env.API_ORIGIN || "http://127.0.0.1:8000";
   if (
     !/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) ||
-    !/^(search(?:\/(?:review|nearby))?|photos(?:\/[a-f0-9]{64})?)$/.test(
+    !/^(download|search(?:\/(?:review|nearby))?|photos(?:\/[a-f0-9]{64})?)$/.test(
       route,
     ) ||
     (route.startsWith("photos") && req.method !== "GET") ||
-    (route.startsWith("search/") && req.method !== "POST")
+    ((route === "download" || route.startsWith("search/")) &&
+      req.method !== "POST")
   )
     return new Response(null, { status: 404 });
   const headers = new Headers();
@@ -33,12 +34,18 @@ async function relay(
       duplex: "half",
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(90000),
+      signal: route === "download" ? req.signal : AbortSignal.timeout(90000),
     };
     const res = await fetch(origin + "/api/" + route + suffix, options);
     return new Response(res.body, {
       status: res.status,
       headers: {
+        ...(route === "download" && res.ok
+          ? {
+              "Content-Disposition":
+                res.headers.get("content-disposition") || "attachment",
+            }
+          : {}),
         "Content-Type": res.headers.get("content-type") || "application/json",
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",

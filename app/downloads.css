@@ -1,0 +1,61 @@
+.saveBar {
+  display: flex;
+  align-items: center;
+  gap: 12px 22px;
+  flex-wrap: wrap;
+  color: var(--blue);
+  padding: 16px 0;
+}
+.saveBar > button:first-of-type {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  margin-right: auto;
+}
+.saveBar > span {
+  flex-basis: 100%;
+  color: var(--ink);
+}
+.pick {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+  accent-color: var(--blue);
+  box-shadow: 0 1px 5px #151a3040;
+}
+article:has(.pick:checked) {
+  border-color: var(--mustard);
+}
+.original {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  max-width: calc(100% - 88px);
+  background: var(--paper);
+  color: var(--blue);
+  border-radius: 10px;
+  box-shadow: 0 1px 6px #151a3030;
+}
+.original button {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  gap: 7px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.original span {
+  display: block;
+  font-size: 13px;
+  padding: 0 12px 10px;
+}
+@media (max-width: 540px) {
+  .saveBar .btn {
+    width: 100%;
+    font-size: 15px;
+    padding-inline: 6px;
+  }
+}

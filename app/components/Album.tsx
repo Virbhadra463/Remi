@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { Photo } from "./Photo";
+import { Downloads, Original, Pick } from "./Downloads";
 import { ReviewBoard } from "./ReviewBoard";
 import { Landscape } from "./Landscape";
 import { Button } from "./Button";
@@ -52,6 +53,7 @@ function Viewer({
       <button aria-label="Close photo" className="close" onClick={close}>
         <X />
       </button>
+      <Original key={"save-" + keys[pos]} id={keys[pos]} />
       <Photo
         key={keys[pos]}
         id={keys[pos]}
@@ -203,41 +205,44 @@ export function Album({ ready }: { ready: boolean }) {
               New selfie
             </Button>
           </div>
-          {view === "matches" && hits ? (
-            <ReviewBoard key={searchId} hits={hits} update={setHits} />
-          ) : (
-            <>
-              <p aria-live="polite">
-                {loading
-                  ? "Opening the album…"
-                  : `${keys.length} indexed photos · From Google Drive`}
-              </p>
-              {!loading && !keys.length && !error && (
-                <div className="empty">
-                  No indexed photos yet. Start a batch in the organizer.
+          <Downloads key={view + searchId} ids={keys}>
+            {view === "matches" && hits ? (
+              <ReviewBoard key={searchId} hits={hits} update={setHits} />
+            ) : (
+              <>
+                <p aria-live="polite">
+                  {loading
+                    ? "Opening the album…"
+                    : `${keys.length} indexed photos · From Google Drive`}
+                </p>
+                {!loading && !keys.length && !error && (
+                  <div className="empty">
+                    No indexed photos yet. Start a batch in the organizer.
+                  </div>
+                )}
+                <div className="gridPhotos">
+                  {keys.slice(0, limit).map((id, i) => (
+                    <article key={id}>
+                      <Photo id={id} alt={`Trip photo ${i + 1}`} />
+                      <button
+                        aria-label={`Open photo ${i + 1}`}
+                        onClick={() => select(i)}
+                      />
+                      <Pick id={id} label={`photo ${i + 1}`} />
+                    </article>
+                  ))}
                 </div>
-              )}
-              <div className="gridPhotos">
-                {keys.slice(0, limit).map((id, i) => (
-                  <article key={id}>
-                    <Photo id={id} alt={`Trip photo ${i + 1}`} />
-                    <button
-                      aria-label={`Open photo ${i + 1}`}
-                      onClick={() => select(i)}
-                    />
-                  </article>
-                ))}
-              </div>
-              {limit < keys.length && (
-                <Button
-                  className="more"
-                  onClick={() => setLimit((l) => l + 24)}
-                >
-                  Show more <ArrowRight size={17} />
-                </Button>
-              )}
-            </>
-          )}
+                {limit < keys.length && (
+                  <Button
+                    className="more"
+                    onClick={() => setLimit((l) => l + 24)}
+                  >
+                    Show more <ArrowRight size={17} />
+                  </Button>
+                )}
+              </>
+            )}
+          </Downloads>
         </section>
       )}
       {(!ready || error) && (

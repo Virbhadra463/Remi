@@ -3,6 +3,7 @@ import "@fontsource-variable/dm-sans/index.css";
 import "./globals.css";
 import "./album.css";
 import "./review.css";
+import "./downloads.css";
 import type { ReactNode } from "react";
 
 export const metadata = { title: "Remi · Find your memories" };

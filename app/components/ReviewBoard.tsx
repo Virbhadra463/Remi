@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { api, type Match } from "../service";
 import { Photo } from "./Photo";
+import { Original, Pick } from "./Downloads";
 import { Button } from "./Button";
 
 type Answer = "yes" | "no" | "skip" | "undo";
@@ -73,6 +74,7 @@ function ReviewDialog({
       >
         <X />
       </button>
+      <Original key={"save-" + hit.photo_key} id={hit.photo_key} />
       <Photo
         key={hit.photo_key}
         id={hit.photo_key}
@@ -262,6 +264,7 @@ export function ReviewBoard({ hits, update }: Props) {
                     aria-label={`Open ${group.title} ${i + 1}`}
                     onClick={() => open(m)}
                   />
+                  <Pick id={m.photo_key} label={`${group.title} ${i + 1}`} />
                   <span className="reviewTag">
                     {m.kind === "confirmed" ? (
                       <>

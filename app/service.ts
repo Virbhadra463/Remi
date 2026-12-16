@@ -8,6 +8,9 @@ export type Match = {
   can_undo: boolean;
 };
 const messages: Record<string, string> = {
+  original_unavailable:
+    "Original unavailable. It may have changed or moved in Drive.",
+  not_indexed: "The album changed. Refresh and select your photos again.",
   stale_review: "This review changed. Refresh the page and try again.",
   confirm_face_first:
     "Confirm a highlighted face before looking for nearby photos.",

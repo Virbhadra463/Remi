@@ -10,6 +10,13 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "showSaveFilePicker", {
+      value: undefined,
+      configurable: true,
+    });
+  });
+  const saves = [];
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -43,6 +50,29 @@ try {
   await page.route("**/api/remi/**", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
+    if (url.pathname.endsWith("/download")) {
+      const body = req.postDataJSON();
+      saves.push(body);
+      if (!body.archive && body.keys[0] === keys[1])
+        return route.fulfill({
+          status: 502,
+          json: { detail: "original_unavailable" },
+        });
+      return route.fulfill(
+        body.archive
+          ? {
+              contentType: "application/zip",
+              body: "PK mock Remi missing=" + (body.keys.length === 2 ? 1 : 0),
+            }
+          : {
+              headers: {
+                "content-disposition":
+                  "attachment; filename*=UTF-8''trip%20photo.png",
+              },
+              body: png,
+            },
+      );
+    }
     if (url.pathname.endsWith("/photos")) return route.fulfill({ json: keys });
     if (url.pathname.endsWith("/nearby"))
       return route.fulfill({ json: [confirmed, nearby] });
@@ -96,8 +126,32 @@ try {
   await expect(page.locator("article")).toHaveCount(24);
   await expect(page.locator("article img").first()).toBeVisible();
   assert((await page.locator("article img").count()) < 24);
+  async function save(label, name) {
+    const event = page.waitForEvent("download");
+    await button(label).click();
+    const file = await event;
+    assert.equal(file.suggestedFilename(), name);
+    assert.equal(await file.failure(), null);
+  }
+  await save("Download all (50) · ZIP", "Remi.zip");
+  assert.deepEqual(saves.at(-1), { keys, archive: true });
+  await page.getByLabel("Select photo 1", { exact: true }).check();
+  await page.getByLabel("Select photo 3", { exact: true }).check();
+  if (process.env.REMI_SCREENSHOTS)
+    await page.screenshot({ path: "data/downloads390.png" });
+  await save("Download selected · ZIP", "Remi.zip");
+  assert.deepEqual(saves.at(-1), { keys: [keys[0], keys[2]], archive: true });
+  await expect(page.getByText(/1 unavailable/)).toBeVisible();
+  await button("Clear selection").click();
+  await button("Select all").click();
+  await expect(page.getByText("50 selected")).toBeVisible();
+  await button("Clear selection").click();
   await button("Open photo 1").click();
+  await save("Download original", "trip photo.png");
+  assert.deepEqual(saves.at(-1), { keys: [keys[0]], archive: false });
   await button("Next photo").click();
+  await button("Download original").click();
+  await expect(page.getByText(/Original unavailable/)).toBeVisible();
   await expect(page.getByText("2 / 50")).toBeVisible();
   await page.keyboard.press("Escape");
   await button("Show more").click();
@@ -108,11 +162,32 @@ try {
     .locator("input[type=file]")
     .setInputFiles({ name: "mock.png", mimeType: "image/png", buffer: png });
   await expect(button("Find my photos")).toBeDisabled();
-  await page.getByRole("checkbox").check();
+  await page.getByRole("dialog").getByRole("checkbox").check();
   await button("Find my photos").click();
   await expect(page.locator("article")).toHaveCount(1);
   assert(posted);
+  await page.evaluate(() => {
+    Object.defineProperty(window, "showSaveFilePicker", {
+      value: async () => ({
+        createWritable: async () =>
+          new WritableStream({
+            write(data) {
+              window.saved =
+                (window.saved || "") + new TextDecoder().decode(data);
+            },
+          }),
+      }),
+    });
+  });
+  await button("Download all (1) · ZIP").click();
+  await expect(page.getByText("ZIP ready with 1 original.")).toBeVisible();
+  assert.equal(
+    await page.evaluate(() => window.saved),
+    "PK mock Remi missing=0",
+  );
+  assert.deepEqual(saves.at(-1), { keys: [keys[0]], archive: true });
   await button("Review photos").click();
+  await save("Download original", "trip photo.png");
   await expect(
     page.getByRole("heading", { name: "Is this you?" }),
   ).toBeVisible();
