@@ -13,3 +13,7 @@
 The owner created the shared Drive folder. Keep source access read-only. The name Remi comes from reminiscence. The supplied reference guides the future search screen.
 
 Use [Vercel Hobby](https://vercel.com/docs/plans/hobby) for Next.js and [Render Free](https://render.com/docs/free) for FastAPI. Budget is INR 0. Do not enable paid resources, automatic upgrades or billable overages. Free web services lose SQLite files on spin-down, restart and redeploy. [Persistent disks](https://render.com/docs/disks) require paid hosting. Durable storage remains unresolved. Get approval before changing the architecture. Do not put biometric data in the shared photo folder or Git.
+
+## Manual indexing
+
+The organizer controls when processing consumes resources. One click starts one incremental run. Uploads and restarts leave the indexer idle. This replaces periodic scans and automatic catch-up.
