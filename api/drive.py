@@ -27,6 +27,7 @@ class Capture(BaseModel):
 
 
 class Item(BaseModel):
+    name: str | None = None
     imageMediaMetadata: Capture | None = None
     id: DriveID
     mimeType: str
@@ -136,13 +137,16 @@ class Drive:
         return Inventory(len(folders), pages, tuple(photos.values()))
 
     def indexed_photo(self, file_id: str, checksum: str) -> str | None:
+        return self.authorize_photo(file_id, checksum).thumbnailLink
+
+    def authorize_photo(self, file_id: str, checksum: str) -> Item:
         """Authorize an indexed file against its live ancestry and revision."""
 
         def metadata(key: str) -> Item:
             with self._get(
                 "/" + key,
                 {
-                    "fields": "id,mimeType,trashed,parents,md5Checksum,size,thumbnailLink"
+                    "fields": "id,name,mimeType,trashed,parents,md5Checksum,size,thumbnailLink"
                 },
             ) as response:
                 item = Item.model_validate(response.json())
@@ -167,7 +171,7 @@ class Drive:
                 raise DriveError("outside_folder")
             seen.add(node.id)
         self._photos[file_id] = photo
-        return photo.thumbnailLink
+        return photo
 
     def read_photo(self, file_id: str) -> bytes:
         photo = self._photos.get(file_id)
