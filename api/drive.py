@@ -22,7 +22,12 @@ class DriveError(Exception):
     """Only use constant, non-sensitive codes."""
 
 
+class Capture(BaseModel):
+    time: str | None = None
+
+
 class Item(BaseModel):
+    imageMediaMetadata: Capture | None = None
     id: DriveID
     mimeType: str
     trashed: bool = False
@@ -101,7 +106,7 @@ class Drive:
             parent = queue.popleft()
             params = {
                 "q": f"'{parent}' in parents and trashed = false",
-                "fields": "nextPageToken,incompleteSearch,files(id,mimeType,trashed,md5Checksum,size)",
+                "fields": "nextPageToken,incompleteSearch,files(id,mimeType,trashed,md5Checksum,size,imageMediaMetadata(time))",
                 "pageSize": "1000",
                 "spaces": "drive",
             }

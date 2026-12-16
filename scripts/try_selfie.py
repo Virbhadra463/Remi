@@ -31,7 +31,7 @@ def main() -> None:
         if len(data) > MAX_SELFIE:
             messagebox.showerror("Remi", "Choose a selfie smaller than 12 MiB.")
             return
-        hits = service.results(user, data, True)
+        hits = [m for m in service.results(user, data, True) if m.kind == "match"]
         del data
         service.references.pop(user, None)
         messagebox.showinfo(

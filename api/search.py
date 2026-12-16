@@ -1,8 +1,12 @@
 """Read-only SFace ranking. No reference data is written to the index."""
 
+import hmac
+import secrets
 import sqlite3
+from bisect import bisect_left
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -22,7 +26,27 @@ class SearchError(Exception):
 class Match:
     photo: str
     score: float
-    box: tuple[float, float, float, float]
+    box: tuple[float, float, float, float] | None
+    key: str = ""
+    kind: str = "match"
+    delta: int | None = None
+    embedding: bytes | None = field(default=None, repr=False)
+    revision: str = ""
+
+
+@dataclass
+class Review:
+    reference: bytes = field(repr=False)
+    secret: bytes = field(default_factory=lambda: secrets.token_bytes(32), repr=False)
+    # A repeated decision supersedes the earlier answer until undone.
+    history: list[tuple[Match, bool]] = field(default_factory=list, repr=False)
+    times: dict[tuple[str, str], datetime] = field(default_factory=dict, repr=False)
+    shown: dict[str, Match] = field(default_factory=dict, repr=False)
+
+    def token(self, photo: str, checksum: str, face: int | None = None) -> str:
+        return hmac.digest(
+            self.secret, f"{photo}:{checksum}:{face}".encode(), "sha256"
+        ).hex()
 
 
 def unit(blob: bytes) -> NDArray[np.float32]:
@@ -49,25 +73,125 @@ def reference(engine: Extractor, data: bytes, *, consent: bool) -> bytes:
     return faces[0].vector
 
 
-def rank(path: Path, model: str, vector: bytes) -> list[Match]:
+def _support(
+    vectors: NDArray[np.float32], examples: list[bytes]
+) -> NDArray[np.float32]:
+    if not examples:
+        return np.zeros(len(vectors), dtype=np.float32)
+    # Reward only evidence above a similarity floor. Cap each correction
+    # so a single mistaken answer cannot dominate the original reference.
+    evidence = np.stack([unit(blob) for blob in examples])
+    return np.asarray(
+        np.clip((vectors @ evidence.T).max(axis=1) - 0.30, 0.0, 0.5), dtype=np.float32
+    )
+
+
+def rank(
+    path: Path, model: str, vector: bytes, review: Review | None = None
+) -> list[Match]:
     target = unit(vector)
+    state = review or Review(vector)
+    decisions = {m.key: (m, yes) for m, yes in state.history}
     best: dict[str, Match] = {}
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        db.execute("BEGIN")
+        photos = dict(
+            db.execute("SELECT id,checksum FROM photos WHERE model=?", (model,))
+        )
+        positives: list[bytes] = []
+        negatives: list[bytes] = []
+        rejected = set()
+        for key, (match, yes) in decisions.items():
+            if match.photo not in photos:
+                continue
+            # Exclude decisions on obsolete photo revisions.
+            if match.revision != photos[match.photo]:
+                continue
+            if match.embedding is not None:
+                (positives if yes else negatives).append(match.embedding)
+            if yes:
+                best[match.photo] = Match(
+                    match.photo,
+                    match.score,
+                    match.box,
+                    key,
+                    "confirmed",
+                    match.delta,
+                    match.embedding,
+                    match.revision,
+                )
+            else:
+                rejected.add(match.photo)
         cursor = db.execute(
-            """SELECT photo,x1,y1,x2,y2,vector
-            FROM faces JOIN photos ON photos.id=faces.photo WHERE photos.model=?""",
+            """SELECT photo,x1,y1,x2,y2,vector,faces.rowid
+                FROM faces JOIN photos ON photos.id=faces.photo WHERE photos.model=?""",
             (model,),
         )
         while rows := cursor.fetchmany(512):
             vectors = np.stack([unit(r[5]) for r in rows])
             scores = vectors @ target
+            scores += 0.32 * _support(vectors, positives) - 0.38 * _support(
+                vectors, negatives
+            )
             for row, score in zip(rows, scores, strict=True):
                 photo = row[0]
-                if score < MIN_SIMILARITY or (
-                    photo in best and best[photo].score >= score
+                current = best.get(photo)
+                if score < (0.26 if review else MIN_SIMILARITY) or (
+                    current and (current.kind == "confirmed" or current.score >= score)
                 ):
                     continue
+                key = state.token(photo, photos[photo], row[6])
+                if key in decisions:
+                    continue
+                kind = "match" if score >= MIN_SIMILARITY else "possible"
                 best[photo] = Match(
-                    photo, min(1.0, float(score)), (row[1], row[2], row[3], row[4])
+                    photo,
+                    min(1.0, float(score)),
+                    (row[1], row[2], row[3], row[4]),
+                    key,
+                    kind,
+                    embedding=row[5],
+                    revision=photos[photo],
                 )
-    return sorted(best.values(), key=lambda m: (-m.score, m.photo))
+
+    ordered = sorted(
+        best.values(), key=lambda m: (m.kind != "confirmed", -m.score, m.photo)
+    )
+    strong = [m for m in ordered if m.kind != "possible"]
+    possible = [m for m in ordered if m.kind == "possible"][:24]
+    # Only face confirmations are time anchors. Manual photo confirmations
+    # must not create a chain of increasingly distant suggestions.
+    anchors = sorted(
+        state.times[(m.photo, m.revision)]
+        for m in strong
+        if m.kind == "confirmed" and m.box and (m.photo, m.revision) in state.times
+    )
+    neighbors = []
+    if anchors:
+        for photo, checksum in photos.items():
+            if photo in best or photo in rejected:
+                continue
+            stamp = state.times.get((photo, checksum))
+            if stamp is None:
+                continue
+            i = bisect_left(anchors, stamp)
+            delta = min(
+                abs((stamp - t).total_seconds()) for t in anchors[max(0, i - 1) : i + 1]
+            )
+            if delta <= 90:
+                neighbors.append(
+                    Match(
+                        photo,
+                        0,
+                        None,
+                        state.token(photo, checksum),
+                        "nearby",
+                        int(delta),
+                        revision=checksum,
+                    )
+                )
+    return (
+        strong
+        + possible
+        + sorted(neighbors, key=lambda m: (m.delta or 0, m.photo))[:24]
+    )

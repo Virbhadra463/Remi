@@ -4,20 +4,23 @@ import hashlib
 import hmac
 import os
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 from threading import Lock
-from typing import Annotated
+from typing import Annotated, Literal
 
 import cv2
 from dotenv import dotenv_values
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from google.auth.exceptions import GoogleAuthError
 from pydantic import BaseModel
 
-from api.check_drive import ROOT
+from api.check_drive import ROOT, connect
+from api.drive import DriveError
 from api.indexing import Extractor
-from api.search import Match, SearchError, rank, reference
+from api.search import Match, Review, SearchError, rank, reference
 from api.vision import OpenCVFaces
 
 router = APIRouter(prefix="/api/search", tags=["Selfie search"])
@@ -28,7 +31,16 @@ auth = HTTPBearer(auto_error=False)
 class Result(BaseModel):
     photo_key: str
     similarity: float
-    box: tuple[float, float, float, float]
+    box: tuple[float, float, float, float] | None
+    review_key: str
+    kind: str
+    delta: int | None
+    can_undo: bool
+
+
+class Decision(BaseModel):
+    answer: Literal["yes", "no", "skip", "undo"]
+    review_key: str
 
 
 def owner(
@@ -57,7 +69,7 @@ class SearchService:
         self.path = path
         self.engine = engine
         self.lock = Lock()
-        self.references: dict[bytes, bytes] = {}
+        self.references: dict[bytes, Review] = {}
 
     def results(
         self, user: bytes, data: bytes | None, consent: bool = False
@@ -70,23 +82,60 @@ class SearchService:
             try:
                 if self.engine is None:
                     self.engine = OpenCVFaces()
-                vector = (
-                    reference(self.engine, data, consent=consent)
+                state = (
+                    Review(reference(self.engine, data, consent=consent))
                     if data is not None
                     else self.references[user]
                 )
-                matches = rank(self.path, self.engine.version, vector)
+                result = self.render(user, state)
             except SearchError as exc:
                 raise HTTPException(422, str(exc)) from None
             except (sqlite3.Error, OSError, ValueError, cv2.error):
                 raise HTTPException(503, "search_unavailable") from None
-            self.references[user] = vector
-            return [present(user, m) for m in matches]
+            self.references[user] = state
+            return result
+
+    def render(self, user: bytes, state: Review) -> list[Result]:
+        if self.engine is None:
+            raise HTTPException(404, "no_reference")
+        matches = rank(self.path, self.engine.version, state.reference, state)
+        state.shown = {m.key: m for m in matches}
+        return [present(user, m, bool(state.history)) for m in matches]
+
+    def decide(self, user: bytes, decision: Decision) -> list[Result]:
+        with self.lock:
+            state = self.references.get(user)
+            if state is None:
+                raise HTTPException(404, "no_reference")
+            previous = state.history.copy()
+            if decision.answer == "undo":
+                if not state.history or state.history[-1][0].key != decision.review_key:
+                    raise HTTPException(409, "stale_review")
+                state.history.pop()
+            else:
+                match = state.shown.get(decision.review_key)
+                if not match or match.kind == "confirmed":
+                    raise HTTPException(409, "stale_review")
+                if decision.answer != "skip":
+                    state.history.append((match, decision.answer == "yes"))
+            try:
+                return self.render(user, state)
+            except (sqlite3.Error, SearchError, ValueError):
+                state.history = previous
+                raise HTTPException(503, "search_unavailable") from None
 
 
-def present(user: bytes, match: Match) -> Result:
+def present(user: bytes, match: Match, can_undo: bool) -> Result:
     key = hmac.digest(user, match.photo.encode(), "sha256").hex()
-    return Result(photo_key=key, similarity=round(match.score, 5), box=match.box)
+    return Result(
+        photo_key=key,
+        similarity=round(match.score, 5),
+        box=match.box,
+        review_key=match.key,
+        kind=match.kind,
+        delta=match.delta,
+        can_undo=can_undo,
+    )
 
 
 service = SearchService(ROOT / "data" / "remi.sqlite3")
@@ -124,6 +173,44 @@ async def search(
 def current(response: Response, user: Owner) -> list[Result]:
     response.headers["Cache-Control"] = "no-store"
     return service.results(user, None)
+
+
+@router.post("/review")
+def review(user: Owner, decision: Decision, response: Response) -> list[Result]:
+    response.headers["Cache-Control"] = "no-store"
+    return service.decide(user, decision)
+
+
+@router.post("/nearby")
+def nearby(user: Owner, response: Response) -> list[Result]:
+    response.headers["Cache-Control"] = "no-store"
+    with service.lock:
+        state = service.references.get(user)
+        if not state or not any(
+            m.kind == "confirmed" and m.box for m in state.shown.values()
+        ):
+            raise HTTPException(409, "confirm_face_first")
+    try:
+        drive = connect()
+        with drive.session:
+            inventory = drive.scan()
+        times = {}
+        for item in inventory.photos:
+            capture = item.imageMediaMetadata
+            if capture and capture.time and item.md5Checksum:
+                try:
+                    times[(item.id, item.md5Checksum)] = datetime.strptime(
+                        capture.time, "%Y:%m:%d %H:%M:%S"
+                    )
+                except ValueError:
+                    continue
+    except (DriveError, OSError, ValueError, GoogleAuthError):
+        raise HTTPException(502, "times_unavailable") from None
+    with service.lock:
+        if service.references.get(user) is not state:
+            raise HTTPException(409, "stale_review")
+        state.times = times
+        return service.render(user, state)
 
 
 @router.delete("", status_code=204)
