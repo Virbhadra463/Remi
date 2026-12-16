@@ -1,9 +1,18 @@
 export type Match = {
   photo_key: string;
   similarity: number;
-  box: [number, number, number, number];
+  box: [number, number, number, number] | null;
+  review_key: string;
+  kind: "confirmed" | "match" | "possible" | "nearby";
+  delta: number | null;
+  can_undo: boolean;
 };
 const messages: Record<string, string> = {
+  stale_review: "This review changed. Refresh the page and try again.",
+  confirm_face_first:
+    "Confirm a highlighted face before looking for nearby photos.",
+  times_unavailable:
+    "Could not read capture times. Check your connection and retry.",
   no_face: "No face found. Try a brighter, front-facing photo.",
   multiple_faces: "Choose a selfie with just you in the frame.",
   unreadable_selfie: "That image couldn’t be opened. Try a JPEG or PNG.",

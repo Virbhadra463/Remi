@@ -22,10 +22,37 @@ try {
   );
   let removed = false;
   let posted = false;
+  const candidate = {
+    photo_key: keys[0],
+    review_key: "face1",
+    kind: "match",
+    similarity: 0.65,
+    box: [0.6, 0.2, 0.8, 0.55],
+  };
+  const confirmed = { ...candidate, kind: "confirmed", can_undo: true };
+  const nearby = {
+    photo_key: keys[1],
+    review_key: "time1",
+    kind: "nearby",
+    box: null,
+    delta: 37,
+    similarity: 0,
+  };
+  const mockPhoto =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#c5cbe3"/><circle cx="130" cy="150" r="60" fill="#4056a1"/><circle cx="420" cy="150" r="60" fill="#4056a1"/></svg>';
   await page.route("**/api/remi/**", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
     if (url.pathname.endsWith("/photos")) return route.fulfill({ json: keys });
+    if (url.pathname.endsWith("/nearby"))
+      return route.fulfill({ json: [confirmed, nearby] });
+    if (url.pathname.endsWith("/review")) {
+      const { answer, review_key } = req.postDataJSON();
+      assert.equal(review_key, answer === "no" ? "time1" : "face1");
+      return route.fulfill({
+        json: [answer === "yes" || answer === "no" ? confirmed : candidate],
+      });
+    }
     if (url.pathname.endsWith("/search")) {
       if (req.method() === "GET")
         return route.fulfill({ status: 404, json: { detail: "no_reference" } });
@@ -36,12 +63,10 @@ try {
       assert.equal(req.headers()["x-face-consent"], "yes");
       posted = true;
       return route.fulfill({
-        json: [
-          { photo_key: keys[0], similarity: 0.65, box: [0.1, 0.1, 0.4, 0.5] },
-        ],
+        json: [candidate],
       });
     }
-    return route.fulfill({ contentType: "image/png", body: png });
+    return route.fulfill({ contentType: "image/svg+xml", body: mockPhoto });
   });
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto(process.env.REMI_TEST_URL + "#" + "x".repeat(43));
@@ -87,6 +112,45 @@ try {
   await button("Find my photos").click();
   await expect(page.locator("article")).toHaveCount(1);
   assert(posted);
+  await button("Review photos").click();
+  await expect(
+    page.getByRole("heading", { name: "Is this you?" }),
+  ).toBeVisible();
+  await expect(button("Yes")).toBeEnabled();
+  for (const [width, height] of [
+    [390, 844],
+    [1366, 820],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const stage = await page.locator(".reviewDialog .photo").boundingBox();
+    const frame = await page.locator(".faceMark .frame").boundingBox();
+    const scale = Math.min(stage.width / 600, stage.height / 400);
+    assert(
+      Math.abs(
+        frame.x + frame.width / 2 - (stage.x + stage.width / 2 + 120 * scale),
+      ) < 2,
+    );
+    assert(
+      Math.abs(
+        frame.y + frame.height / 2 - (stage.y + stage.height / 2 - 50 * scale),
+      ) < 2,
+    );
+    if (process.env.REMI_SCREENSHOTS)
+      await page.screenshot({ path: "data/review" + width + ".png" });
+  }
+  await button("Skip").click();
+  await expect(page.getByText("Skipped", { exact: true })).toBeVisible();
+  await button("Open Likely matches 1").click();
+  await button("Yes").click();
+  await button("Undo").click();
+  await button("Open Likely matches 1").click();
+  await button("Yes").click();
+  await button("Find nearby photos").click();
+  await button("Open Taken nearby in time 1").click();
+  await expect(page.locator(".faceMark")).toHaveCount(0);
+  await expect(page.getByText("Are you in this photo?")).toBeVisible();
+  await button("No").click();
+  await expect(page.locator("article")).toHaveCount(1);
   await button("Delete my face reference").click();
   await expect(button("Record a short video")).toBeVisible();
   assert(removed);

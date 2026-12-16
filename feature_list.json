@@ -135,9 +135,12 @@
       "npm run verify",
       "uv run pytest tests/test_f05.py"
     ],
-    "status": "pending",
-    "evidence": [],
-    "testedAt": null
+    "status": "blocked",
+    "evidence": [
+      "Windows init passed 34 tests including F05. Chrome exercised face highlighting and review controls.",
+      "Existing indexed vector and live metadata yielded five time-only suggestions. Skip, Yes, Undo, No and deletion verified. Human accuracy and F02 through F04 signoff remain open."
+    ],
+    "testedAt": "2026-12-16T21:34:45+05:30"
   },
   {
     "id": "F06",

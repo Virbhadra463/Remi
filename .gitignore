@@ -1,5 +1,6 @@
 node_modules/
 .next/
+.remi-build/
 .venv/
 __pycache__/
 *.tsbuildinfo

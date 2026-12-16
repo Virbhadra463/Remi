@@ -1,4 +1,13 @@
-# Phase 3 local gallery checkpoint
+# Phase 4 local gallery checkpoint
+
+## Next Steps
+
+Open Remi-Gallery.cmd, submit a fresh consented selfie and inspect the highlighted person in Matches. Verify a group photo and review the remaining F02 evidence below before signing off F02 through F05. Keep indexing manual.
+
+## F05 review
+
+- Windows initialization passed with 34 tests, lint, type checks, production build and HTTP smoke. Chrome passed synthetic review, mobile and desktop layout, simulated camera and deletion checks.
+- Read-only integration used an existing indexed vector as a stand-in. Skip preserved ranking, Yes confirmed the shot, five time-only suggestions appeared, Undo restored ranking, No excluded the face and deletion cleared the session. Human accuracy remains unverified. No new indexing or deployment.
 
 F00 passed. Initial verified snapshot is c7f9886. Use git log -1 for the latest checkpoint and origin/main on GitHub (Virbhadra463/Remi) for shared history. F01 passed with live read-only Drive access. F02 first batch recovered. Review before expanding. F03 local preview implemented while F02 verification remains open.
 
@@ -34,4 +43,4 @@ The owner saw one candidate in the desktop selfie check. Correctness remains unc
 
 - npm run verify passed including 32 tests, lint, type checking, production build and HTTP startup. Chrome with simulated camera and album passed desktop/mobile interaction tests. Reviewed narrow and wide home screens. The browser runner completed with clean shutdown on retry.
 - Live organizer session listed 50 opaque keys. One thumbnail and enlarged Drive preview loaded. Missing credentials were denied. Missing consent, blank JPEG and deletion tested through the real web proxy.
-- Next verify a real search in the gallery and inspect its suggested photo. No physical camera or real selfie used by the agent. Preserve manual indexing. No deployment or publication. Phase 4 feedback controls are outside this change.
+- No physical camera or real selfie used by the agent. No deployment or publication.

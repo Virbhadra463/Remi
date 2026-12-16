@@ -39,3 +39,7 @@ Owner requested moving on while final F02 performance and visual review remain o
 ## F04 private gallery
 
 The owner requested Phase 3 and access to the indexed collection. Keep All photos organizer-only. Use a fresh loopback session per launch and never send Drive credentials or the thumbnail URLs to the browser. Use locally bundled Gaegu and DM Sans for the scrapbook design. The browser records three silent seconds or accepts a local clip. Sending a selected frame avoids storing video and preserves the existing consent-gated matcher. Remote friends and deployment remain out of scope for this checkpoint.
+
+## Phase 4 review
+
+Keep feedback in the active search so corrections never retrain the model or change other searches. Reject individual faces to preserve other people in group photos. Keep capture-time suggestions separate because nearby shots may show different people. Isolate production builds in .remi-build so development output cannot overwrite the launcher build.

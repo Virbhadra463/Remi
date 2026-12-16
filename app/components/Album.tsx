@@ -11,87 +11,13 @@ import {
   Trash2,
   Upload,
   X,
-  RefreshCcw,
 } from "lucide-react";
-import Image from "next/image";
+import { Photo } from "./Photo";
+import { ReviewBoard } from "./ReviewBoard";
 import { Landscape } from "./Landscape";
 import { Button } from "./Button";
 import { Selfie } from "./Selfie";
 import { api, access, type Match } from "../service";
-
-function Photo({
-  id,
-  large = false,
-  alt,
-}: {
-  id: string;
-  large?: boolean;
-  alt: string;
-}) {
-  const node = useRef<HTMLSpanElement>(null);
-  const [src, setSrc] = useState("");
-  const [failed, fail] = useState(false);
-  const [attempt, retry] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    let url = "";
-    async function load() {
-      try {
-        const res = await api("photos/" + id + (large ? "?large=true" : ""), {
-          signal: controller.signal,
-        });
-        const blob = await res.blob();
-        if (controller.signal.aborted) return;
-        url = URL.createObjectURL(blob);
-        setSrc(url);
-      } catch {
-        if (!controller.signal.aborted) fail(true);
-      }
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          observer.disconnect();
-          void load();
-        }
-      },
-      { rootMargin: "80px" },
-    );
-    observer.observe(node.current!);
-    return () => {
-      controller.abort();
-      observer.disconnect();
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [id, large, attempt]);
-  return (
-    <span className="photo" ref={node}>
-      {failed ? (
-        <button
-          onClick={() => {
-            fail(false);
-            retry((x) => x + 1);
-          }}
-        >
-          <RefreshCcw size={18} />
-          Retry preview
-        </button>
-      ) : src ? (
-        <Image
-          src={src}
-          fill
-          unoptimized
-          alt={alt}
-          onError={() => fail(true)}
-        />
-      ) : (
-        <span className="loading" role="status">
-          Loading…
-        </span>
-      )}
-    </span>
-  );
-}
 
 function Viewer({
   keys,
@@ -148,6 +74,7 @@ function Viewer({
 export function Album({ ready }: { ready: boolean }) {
   const [view, show] = useState<"home" | "all" | "matches">("home");
   const [all, setAll] = useState<string[]>([]);
+  const [searchId, newSearch] = useState(0);
   const [hits, setHits] = useState<Match[] | null>(null);
   const [mode, setMode] = useState<"upload" | "camera" | null>(null);
   const [open, select] = useState<number | null>(null);
@@ -276,35 +203,40 @@ export function Album({ ready }: { ready: boolean }) {
               New selfie
             </Button>
           </div>
-          <p aria-live="polite">
-            {loading
-              ? "Opening the album…"
-              : view === "matches"
-                ? `${keys.length} possible matches · Check each suggestion.`
-                : `${keys.length} indexed photos · From Google Drive`}
-          </p>
-          {!loading && !keys.length && !error && (
-            <div className="empty">
-              {view === "matches"
-                ? "No close matches. Try another selfie in even light."
-                : "No indexed photos yet. Start a batch in the organizer."}
-            </div>
-          )}
-          <div className="gridPhotos">
-            {keys.slice(0, limit).map((id, i) => (
-              <article key={id}>
-                <Photo id={id} alt={`Trip photo ${i + 1}`} />
-                <button
-                  aria-label={`Open photo ${i + 1}`}
-                  onClick={() => select(i)}
-                />
-              </article>
-            ))}
-          </div>
-          {limit < keys.length && (
-            <Button className="more" onClick={() => setLimit((l) => l + 24)}>
-              Show more <ArrowRight size={17} />
-            </Button>
+          {view === "matches" && hits ? (
+            <ReviewBoard key={searchId} hits={hits} update={setHits} />
+          ) : (
+            <>
+              <p aria-live="polite">
+                {loading
+                  ? "Opening the album…"
+                  : `${keys.length} indexed photos · From Google Drive`}
+              </p>
+              {!loading && !keys.length && !error && (
+                <div className="empty">
+                  No indexed photos yet. Start a batch in the organizer.
+                </div>
+              )}
+              <div className="gridPhotos">
+                {keys.slice(0, limit).map((id, i) => (
+                  <article key={id}>
+                    <Photo id={id} alt={`Trip photo ${i + 1}`} />
+                    <button
+                      aria-label={`Open photo ${i + 1}`}
+                      onClick={() => select(i)}
+                    />
+                  </article>
+                ))}
+              </div>
+              {limit < keys.length && (
+                <Button
+                  className="more"
+                  onClick={() => setLimit((l) => l + 24)}
+                >
+                  Show more <ArrowRight size={17} />
+                </Button>
+              )}
+            </>
           )}
         </section>
       )}
@@ -338,6 +270,7 @@ export function Album({ ready }: { ready: boolean }) {
           close={() => setMode(null)}
           onMatches={(data) => {
             setMode(null);
+            newSearch((id) => id + 1);
             setHits(data);
             navigate("matches");
           }}

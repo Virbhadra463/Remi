@@ -1,0 +1,156 @@
+.reviewBar,
+.answerPanel,
+.answers,
+.reviewTag {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.reviewBar {
+  border-block: 1px dashed #c4bdab;
+  padding: 18px 0;
+  margin: 12px 0;
+  gap: 16px;
+}
+.reviewBar > div {
+  margin-right: auto;
+  font-size: 18px;
+}
+.reviewBar button {
+  color: var(--blue);
+}
+.reviewBar .primary {
+  color: var(--paper);
+}
+.reviewNote,
+.suggestions p {
+  font-size: 15px;
+  color: #535970;
+}
+.suggestions {
+  margin-top: 34px;
+}
+.suggestions h3 {
+  font: 700 36px/1.15 var(--hand);
+  letter-spacing: -0.05em;
+  color: var(--blue);
+}
+.suggestions h3 span {
+  color: #973511;
+  font-size: 22px;
+}
+.suggestions .gridPhotos {
+  margin-top: 16px;
+}
+.reviewTag {
+  position: absolute;
+  bottom: 9px;
+  left: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 5px 9px;
+  gap: 3px;
+  border-radius: 5px;
+  pointer-events: none;
+}
+.reviewDialog {
+  width: min(96vw, 1160px);
+  max-height: 96dvh;
+  height: 92dvh;
+  overflow: auto;
+  padding: 0;
+  background: var(--paper);
+}
+.reviewDialog[open] {
+  display: grid;
+  grid-template-rows: minmax(175px, 1fr) auto;
+}
+.reviewDialog .photo {
+  background: #151a30;
+  color: white;
+  min-height: 0;
+  overflow: hidden;
+}
+.reviewDialog .photo img {
+  object-fit: contain;
+}
+.faceMark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+}
+.faceMark .shadow {
+  stroke: #281812;
+  stroke-width: 7px;
+}
+.faceMark .frame {
+  stroke: #ffcf3c;
+  stroke-width: 4px;
+}
+.answerPanel {
+  padding: 20px 26px;
+  justify-content: space-between;
+}
+.answerPanel h2 {
+  font-size: 40px;
+  line-height: 1;
+}
+.answerPanel p {
+  font-size: 15px;
+}
+.answers {
+  gap: 10px;
+}
+.answers button {
+  min-width: 100px;
+  min-height: 48px;
+  margin: 0;
+}
+.answers svg {
+  width: 19px;
+}
+.answers .outlineBtn {
+  color: #ae2a15;
+  border-color: currentColor;
+}
+@media (max-width: 760px) {
+  .reviewBar {
+    gap: 10px;
+  }
+  .reviewBar > div {
+    width: 100%;
+  }
+  .reviewBar button {
+    font-size: 14px;
+    padding: 8px 11px;
+  }
+  .answerPanel {
+    padding: 14px;
+    gap: 16px;
+  }
+  .answerPanel h2 {
+    font-size: 32px;
+  }
+  .answers {
+    width: 100%;
+    gap: 6px;
+  }
+  .answers button {
+    min-width: 0;
+    flex: 1;
+    padding: 8px;
+    gap: 5px;
+  }
+  .reviewTag {
+    font-size: 12px;
+    padding: 4px 6px;
+    bottom: 6px;
+    left: 6px;
+  }
+}

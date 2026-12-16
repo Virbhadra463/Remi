@@ -28,7 +28,9 @@
     "app/**/*.tsx",
     "app/**/*.ts",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".remi-build/types/**/*.ts",
+    ".remi-build/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

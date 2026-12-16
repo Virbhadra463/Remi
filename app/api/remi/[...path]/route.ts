@@ -8,8 +8,11 @@ async function relay(
   const origin = process.env.API_ORIGIN || "http://127.0.0.1:8000";
   if (
     !/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) ||
-    !/^(search|photos(?:\/[a-f0-9]{64})?)$/.test(route) ||
-    (route !== "search" && req.method !== "GET")
+    !/^(search(?:\/(?:review|nearby))?|photos(?:\/[a-f0-9]{64})?)$/.test(
+      route,
+    ) ||
+    (route.startsWith("photos") && req.method !== "GET") ||
+    (route.startsWith("search/") && req.method !== "POST")
   )
     return new Response(null, { status: 404 });
   const headers = new Headers();

@@ -43,4 +43,6 @@ Remi-Selfie.cmd opens a consent prompt and reads a selected selfie only after ac
 
 The optional FastAPI /api/search routes are local development only. They fail closed without REMI_SEARCH_KEYS. Use a separate high-entropy bearer key for each tester and a single worker bound to loopback. Never expose this preview through a proxy. POST a raw selfie up to 12 MiB with an image content type, Authorization Bearer and X-Face-Consent set to yes. GET recomputes suggestions. DELETE clears only the caller's in-memory reference. A server restart clears all references. These routes must stay disabled on hosted instances until friend authorization is verified.
 
-NumPy compares normalized SFace embeddings of the same model in blocks. Return the best face per photo with its normalized box and caller-specific opaque key. The provisional 0.40 cosine threshold needs real selfie evaluation. No Drive media is served here.
+NumPy compares normalized SFace embeddings of the same model in blocks. Return the best eligible face per photo with its normalized box and caller-specific opaque review key. Session feedback adjusts ranking with bounded corrections. The 0.40 likely and 0.26 weaker cutoffs are provisional. POST /api/search/review handles Yes, No, Skip and Undo.
+
+POST /api/search/nearby reads Drive capture times on demand for checksum-matched indexed files. Up to 24 additional shots within 90 seconds of confirmed face matches can appear without a score or box. Time-only confirmations never seed further suggestions or face ranking.

@@ -8,6 +8,12 @@ Double-click **Remi-Gallery.cmd** from the project folder after initialization. 
 - **Matches** contains ranked candidates. Choose **Delete my face reference** to remove the in-memory reference. Closing a tab alone does not clear server memory. Stopping the server does.
 - The desktop selfie check is separate. Its discarded references cannot be restored. Choose a selfie again in the web gallery.
 
+## Review matches
+
+Open a suggestion in **Matches** and check the highlighted face. **Yes** confirms it. **No** rejects that face, so another person in the same photo may appear for review. Both refine this search. **Skip** advances without changing rankings. Use **Undo** on the same screen to reverse the last answer.
+
+After confirming a face, choose **Find nearby photos** to check for missed shots within 90 seconds. These suggestions have no face box. Check the whole photo, especially when camera clocks differ. A new selfie, deleting the reference or stopping the server clears feedback.
+
 ## Boundaries
 
 This is a single-organizer preview on a trusted PC. It is not a shared or deployed site. No hosted snapshot is published. Drive permissions and the current checksum must match before a preview can be served. Google thumbnails may differ in framing from the larger preview. The gallery does not initiate indexing. After a manual indexing run, refresh the album to update the list.

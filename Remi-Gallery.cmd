@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 set NEXT_TELEMETRY_DISABLED=1
-if not exist .next\BUILD_ID (
+if not exist .remi-build\BUILD_ID (
   call npm.cmd run build
   if errorlevel 1 goto error
 )

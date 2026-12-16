@@ -1,0 +1,303 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Check,
+  Clock3,
+  SkipForward,
+  Undo2,
+  X,
+  ScanFace,
+  ChevronRight,
+} from "lucide-react";
+import { api, type Match } from "../service";
+import { Photo } from "./Photo";
+import { Button } from "./Button";
+
+type Answer = "yes" | "no" | "skip" | "undo";
+type Props = { hits: Match[]; update: (data: Match[]) => void };
+const groups = [
+  { kind: "confirmed", title: "Confirmed", note: "Photos you marked Yes." },
+  {
+    kind: "match",
+    title: "Likely matches",
+    note: "Open a photo to check the highlighted face.",
+  },
+  {
+    kind: "possible",
+    title: "Worth a look",
+    note: "Weaker face matches. Check carefully, especially if your face was partly covered.",
+  },
+  {
+    kind: "nearby",
+    title: "Taken nearby in time",
+    note: "Within 90 seconds of a confirmed shot. Check the whole photo for a covered or missed face.",
+  },
+] as const;
+
+function ReviewDialog({
+  hit,
+  close,
+  answer,
+  busy,
+  error,
+}: {
+  hit: Match;
+  close: () => void;
+  answer: (vote: Answer) => void;
+  busy: boolean;
+  error: string;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [loaded, setLoaded] = useState("");
+  useEffect(() => {
+    const el = ref.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  const confirmed = hit.kind === "confirmed";
+  const ready = loaded === hit.photo_key;
+  return (
+    <dialog
+      ref={ref}
+      className="reviewDialog"
+      aria-labelledby="question"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) close();
+      }}
+    >
+      <button
+        className="close"
+        aria-label="Close review"
+        disabled={busy}
+        onClick={close}
+      >
+        <X />
+      </button>
+      <Photo
+        key={hit.photo_key}
+        id={hit.photo_key}
+        alt="Trip photo for review"
+        large
+        box={hit.box}
+        onReady={() => setLoaded(hit.photo_key)}
+      />
+      <section className="answerPanel">
+        <div aria-live="polite">
+          <h2 id="question">
+            {confirmed
+              ? "Confirmed"
+              : hit.box
+                ? "Is this you?"
+                : "Are you in this photo?"}
+          </h2>
+          <p>
+            {confirmed
+              ? "You marked this photo Yes."
+              : hit.box
+                ? "Check the face in the yellow frame."
+                : `Taken ${hit.delta} seconds from a confirmed photo. No face match.`}
+          </p>
+          {error && <p role="alert">{error}</p>}
+        </div>
+        {confirmed ? (
+          <Button onClick={close}>Done</Button>
+        ) : (
+          <div className="answers">
+            <Button disabled={busy || !ready} onClick={() => answer("yes")}>
+              <Check />
+              Yes
+            </Button>
+            <Button
+              variant="outline"
+              disabled={busy || !ready}
+              onClick={() => answer("no")}
+            >
+              <X />
+              No
+            </Button>
+            <Button
+              variant="plain"
+              disabled={busy}
+              onClick={() => answer("skip")}
+            >
+              <SkipForward />
+              Skip
+            </Button>
+          </div>
+        )}
+      </section>
+    </dialog>
+  );
+}
+
+export function ReviewBoard({ hits, update }: Props) {
+  const [selected, select] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [notice, say] = useState("");
+  const [error, warn] = useState("");
+  const [skipped, skip] = useState<string[]>([]);
+  const [history, remember] = useState<string[]>([]);
+  const [limit, expand] = useState(24);
+  const hit = hits.find((h) => h.review_key === selected);
+  const waiting = hits.filter(
+    (h) => h.kind !== "confirmed" && !skipped.includes(h.review_key),
+  );
+  const confirmed = hits.filter((h) => h.kind === "confirmed");
+  const last = history.at(-1);
+  function open(m: Match) {
+    warn("");
+    select(m.review_key);
+  }
+  async function act(answer: Answer | "nearby") {
+    if (busy) return;
+    const key = answer === "undo" ? last : hit?.review_key;
+    if (answer !== "nearby" && !key) return;
+    setBusy(true);
+    warn("");
+    say("");
+    try {
+      const res =
+        answer === "nearby"
+          ? await api("search/nearby", { method: "POST" })
+          : await api("search/review", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ answer, review_key: key }),
+            });
+      const next: Match[] = await res.json();
+      update(next);
+      if (answer === "nearby") {
+        const count = next.filter((h) => h.kind === "nearby").length;
+        say(
+          count
+            ? `${count} time suggestions below.`
+            : "No additional photos with nearby capture times.",
+        );
+      } else if (answer === "undo") {
+        remember((h) => h.slice(0, -1));
+        say("Last answer undone.");
+      } else if (key) {
+        if (answer === "skip") {
+          skip((s) => [...s, key]);
+          say("Skipped. Rankings are unchanged.");
+        } else {
+          remember((h) => [...h, key]);
+          say(
+            answer === "yes"
+              ? "Confirmed. Matches updated."
+              : "Removed this suggestion. Matches updated.",
+          );
+        }
+        const nextHit = next.find(
+          (m) =>
+            m.review_key !== key &&
+            m.kind === hit?.kind &&
+            !skipped.includes(m.review_key),
+        );
+        select(nextHit?.review_key);
+      }
+    } catch (e) {
+      warn(
+        e instanceof Error ? e.message : "Unable to save. Please try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <div className="reviewBar">
+        <div>
+          <strong>{confirmed.length} confirmed</strong>
+          <span> · {waiting.length} to review</span>
+        </div>
+        {waiting.length > 0 && (
+          <Button disabled={busy} onClick={() => open(waiting[0])}>
+            <ScanFace size={20} />
+            Review photos
+          </Button>
+        )}
+        {confirmed.some((h) => h.box) && (
+          <Button
+            disabled={busy}
+            variant="outline"
+            onClick={() => act("nearby")}
+          >
+            <Clock3 size={18} />
+            {busy && !hit ? "Checking…" : "Find nearby photos"}
+          </Button>
+        )}
+        {last && (
+          <button disabled={busy} onClick={() => act("undo")}>
+            <Undo2 size={16} />
+            Undo
+          </button>
+        )}
+      </div>
+      <p className="reviewNote" role="status">
+        {notice ||
+          "Yes and No refine this search. Skip leaves the order unchanged."}
+      </p>
+      {!hit && error && <p role="alert">{error}</p>}
+      {!hits.length && (
+        <p className="empty">
+          No close matches. Try another selfie in even light.
+        </p>
+      )}
+      {groups.map((group) => {
+        const items = hits.filter((h) => h.kind === group.kind);
+        if (!items.length) return null;
+        return (
+          <section key={group.kind} className="suggestions">
+            <h3>
+              {group.title} <span>{items.length}</span>
+            </h3>
+            <p>{group.note}</p>
+            <div className="gridPhotos">
+              {items.slice(0, limit).map((m, i) => (
+                <article key={m.review_key}>
+                  <Photo id={m.photo_key} alt={`${group.title} ${i + 1}`} />
+                  <button
+                    disabled={busy}
+                    aria-label={`Open ${group.title} ${i + 1}`}
+                    onClick={() => open(m)}
+                  />
+                  <span className="reviewTag">
+                    {m.kind === "confirmed" ? (
+                      <>
+                        <Check size={15} />
+                        Yes
+                      </>
+                    ) : skipped.includes(m.review_key) ? (
+                      "Skipped"
+                    ) : m.kind === "nearby" ? (
+                      `${m.delta}s apart`
+                    ) : (
+                      <>
+                        Check face <ChevronRight size={14} />
+                      </>
+                    )}
+                  </span>
+                </article>
+              ))}
+            </div>
+            {items.length > limit && (
+              <Button className="more" onClick={() => expand((n) => n + 24)}>
+                Show more
+              </Button>
+            )}
+          </section>
+        );
+      })}
+      {hit && (
+        <ReviewDialog
+          hit={hit}
+          close={() => select(undefined)}
+          busy={busy}
+          answer={act}
+          error={error}
+        />
+      )}
+    </>
+  );
+}
