@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { useEffect, useState, useRef } from "react";
 import { RefreshCcw } from "lucide-react";
-import { api, type Match } from "../service";
+import type { Match } from "../service";
+import { loadPhoto } from "../thumbnails";
 
 export function Photo({
   id,
@@ -26,10 +27,7 @@ export function Photo({
     let url = "";
     async function load() {
       try {
-        const res = await api("photos/" + id + (large ? "?large=true" : ""), {
-          signal: controller.signal,
-        });
-        const blob = await res.blob();
+        const blob = await loadPhoto(id, large, controller.signal);
         if (controller.signal.aborted) return;
         url = URL.createObjectURL(blob);
         setSrc(url);
@@ -44,7 +42,7 @@ export function Photo({
           void load();
         }
       },
-      { rootMargin: "80px" },
+      { rootMargin: "320px 0px" },
     );
     observer.observe(node.current!);
     return () => {

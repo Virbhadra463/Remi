@@ -19,6 +19,7 @@ import { Landscape } from "./Landscape";
 import { Button } from "./Button";
 import { Selfie } from "./Selfie";
 import { api, access, type Match } from "../service";
+import { primeThumbnails } from "../thumbnails";
 
 function Viewer({
   keys,
@@ -101,7 +102,10 @@ export function Album({ ready }: { ready: boolean }) {
     api("photos")
       .then((r) => r.json())
       .then((data) => {
-        if (active) setAll(data);
+        if (active) {
+          setAll(data);
+          primeThumbnails(data);
+        }
       })
       .catch((e) => {
         if (active) warn(e.message);

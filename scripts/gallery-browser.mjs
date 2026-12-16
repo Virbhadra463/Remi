@@ -17,6 +17,8 @@ try {
     });
   });
   const saves = [];
+  const preloads = new Set();
+  const tiles = new Set();
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -50,6 +52,13 @@ try {
   await page.route("**/api/remi/**", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
+    if (url.pathname.includes("/photos/")) {
+      const id = url.pathname.split("/").at(-1);
+      if (url.searchParams.has("prefetch")) {
+        preloads.add(id);
+        if (id === keys[1]) return route.fulfill({ status: 204 });
+      } else if (!url.searchParams.has("large")) tiles.add(id);
+    }
     if (url.pathname.endsWith("/download")) {
       const body = req.postDataJSON();
       saves.push(body);
@@ -104,6 +113,8 @@ try {
     page.getByRole("button", { name: /All photos 50/ }),
   ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => preloads.size).toBe(8);
+  assert.equal(tiles.size, 0);
   for (const [width, height] of [
     [1366, 820],
     [390, 844],
@@ -125,6 +136,8 @@ try {
   await page.getByRole("button", { name: /All photos/ }).click();
   await expect(page.locator("article")).toHaveCount(24);
   await expect(page.locator("article img").first()).toBeVisible();
+  await expect(page.locator("article img").nth(1)).toBeVisible();
+  assert(!tiles.has(keys[0]) && tiles.has(keys[1]));
   assert((await page.locator("article img").count()) < 24);
   async function save(label, name) {
     const event = page.waitForEvent("download");

@@ -25,7 +25,11 @@ async function relay(
   if (Number(req.headers.get("content-length")) > 12582912)
     return Response.json({ detail: "selfie_too_large" }, { status: 413 });
   const suffix =
-    req.nextUrl.searchParams.get("large") === "true" ? "?large=true" : "";
+    req.nextUrl.searchParams.get("prefetch") === "true"
+      ? "?prefetch=true"
+      : req.nextUrl.searchParams.get("large") === "true"
+        ? "?large=true"
+        : "";
   try {
     const options: RequestInit & { duplex: "half" } = {
       method: req.method,
