@@ -173,7 +173,11 @@ class Drive:
         self._photos[file_id] = photo
         return photo
 
-    def read_photo(self, file_id: str) -> bytes:
+    def read_photo(self, file_id: str, *, transport: "Drive | None" = None) -> bytes:
+        # Parallel transfers share only the completed inventory, never a session.
+        reader = transport or self
+        if reader.root != self.root:
+            raise DriveError("outside_scan")
         photo = self._photos.get(file_id)
         if photo is None:
             raise DriveError("outside_scan")
@@ -181,7 +185,7 @@ class Drive:
             raise DriveError("image_too_large")
         data = bytearray()
         try:
-            with self._get("/" + photo.id, {"alt": "media"}) as response:
+            with reader._get("/" + photo.id, {"alt": "media"}) as response:
                 for chunk in response.iter_content(65536):
                     if len(data) + len(chunk) > MAX_BYTES:
                         raise DriveError("image_too_large")

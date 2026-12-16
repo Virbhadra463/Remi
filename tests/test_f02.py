@@ -1,6 +1,6 @@
 import sqlite3
 from pathlib import Path
-from threading import Event
+from threading import Barrier, Event
 
 import pytest
 
@@ -130,3 +130,83 @@ def test_atomic_failure(tmp_path: Path) -> None:
     with writer(path) as db:
         assert db.execute("SELECT count(*) FROM photos").fetchone() == (0,)
         assert pending(db) == 1
+
+
+def test_parallel_resume(tmp_path: Path) -> None:
+    path = tmp_path / "parallel.sqlite"
+    pause = Event()
+    together = Barrier(2, timeout=5)
+
+    class Concurrent(FakeDrive):
+        def read_photo(self, file_id: str) -> bytes:
+            if file_id in {"0", "1"} and not together.broken:
+                together.wait()
+            return super().read_photo(file_id)
+
+    source = Concurrent(8)
+    model = Detector()
+
+    def stop(progress: Progress) -> None:
+        if progress.indexed:
+            pause.set()
+
+    result = run(
+        path,
+        source,
+        model,
+        consent=True,
+        extra_readers=[source.read_photo],
+        pause=pause,
+        report=stop,
+    )
+    assert result.state == "paused" and sorted(source.downloads) == ["0", "1"]
+    assert model.calls == 1
+    with writer(path) as db:
+        assert pending(db) == 7
+    together.abort()
+    source.downloads.clear()
+    source.broken.add("3")
+    source.items["8"] = "new"
+    result = run(
+        path,
+        source,
+        model,
+        consent=True,
+        extra_readers=[source.read_photo] * 3,
+        resume=True,
+    )
+    assert sorted(source.downloads) == list("1234567")
+    assert (result.indexed, result.failed) == (6, 1)
+    source.broken.clear()
+    source.downloads.clear()
+    result = run(
+        path, source, model, consent=True, extra_readers=[source.read_photo], retry=True
+    )
+    assert source.downloads == ["3"] and result.indexed == 1
+    assert (
+        run(
+            path, source, model, consent=True, extra_readers=[source.read_photo]
+        ).indexed
+        == 1
+    )
+    assert source.downloads == ["3", "8"]
+
+
+def test_parallel_limits(tmp_path: Path) -> None:
+    path = tmp_path / "bounded.sqlite"
+    source = FakeDrive(5)
+    with pytest.raises(IndexStateError, match="too_many_readers"):
+        run(
+            path,
+            source,
+            Detector(),
+            consent=True,
+            extra_readers=[source.read_photo] * 4,
+        )
+    assert source.scans == 0
+    source.items["1"] = ""
+    result = run(
+        path, source, Detector(), consent=True, extra_readers=[source.read_photo] * 3
+    )
+    assert sorted(source.downloads) == list("0234")
+    assert (result.failed, result.indexed) == (1, 4)

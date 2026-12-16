@@ -73,6 +73,20 @@
     "testedAt": "2026-12-16T11:52:00.774863+00:00"
   },
   {
+    "id": "F02-speed",
+    "phase": 2,
+    "title": "Faster manual indexing",
+    "dependencies": ["F01"],
+    "acceptanceCriteria": [
+      "Overlap bounded Drive reads while keeping one extractor and writer. Preserve checksums, pause, resume, retry and unchanged skips.",
+      "Measure the bottleneck, compare transfer modes and show remaining time without starting a trip batch."
+    ],
+    "verificationCommands": ["npm run verify", "uv run --locked python -m scripts.check_organizer", "uv run --locked pytest tests/test_f02.py"],
+    "status": "in_progress",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
     "id": "F03",
     "phase": 2,
     "title": "Reference search",
