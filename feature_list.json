@@ -35,12 +35,13 @@
       "uv run --locked pytest tests/test_f01.py",
       "uv run --locked python -m api.check_drive"
     ],
-    "status": "blocked",
+    "status": "passed",
     "evidence": [
       "npm run verify passed including 11 simulated Drive tests and both startup states.",
-      "Live check returned credentials_missing. Real folder access and media verification pending."
+      "Read-only live scan found 2498 unique images across 9 folders on 9 pages. Verified one image in memory.",
+      "Second live metadata scan with pageSize 200 used 18 pages and returned the same 2498 distinct image IDs by count. Default credential path works."
     ],
-    "testedAt": "2026-12-16T11:11:59.182Z"
+    "testedAt": "2026-12-16T11:22:51.267985+00:00"
   },
   {
     "id": "F02",
