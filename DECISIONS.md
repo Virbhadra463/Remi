@@ -14,6 +14,10 @@ The owner created the shared Drive folder. Keep source access read-only. The nam
 
 Use [Vercel Hobby](https://vercel.com/docs/plans/hobby) for Next.js and [Render Free](https://render.com/docs/free) for FastAPI. Budget is INR 0. Do not enable paid resources, automatic upgrades or billable overages. Free web services lose SQLite files on spin-down, restart and redeploy. [Persistent disks](https://render.com/docs/disks) require paid hosting. Durable storage remains unresolved. Get approval before changing the architecture. Do not put biometric data in the shared photo folder or Git.
 
+## Persistent gallery previews
+
+The organizer approved local thumbnail storage and periodic validation to reduce repeated Drive calls. Separate the disposable JPEG database from biometric storage so published snapshots stay unchanged. Limit cached authorization to ten minutes, refresh in the background during use and keep live checks for enlargements and originals. This supersedes per-request remote validation for small tiles only.
+
 ## Thumbnail latency
 
 Use a 32 MiB in-process cache and reusable connections for the single local gallery. Redis would add another service and move private thumbnail data outside the organizer process. Drive checks remain mandatory on every API request. Limit the browser's one-use preload to 20 seconds and avoid fetching originals speculatively. A thumbnail already delivered to the browser can still be shown during that interval.

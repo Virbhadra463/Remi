@@ -4,6 +4,12 @@
 
 Review the completed batch in the private gallery with a consented selfie. Check a highlighted group shot and the saved original before signing off recognition accuracy.
 
+## Persistent thumbnails
+
+All 2,498 indexed revisions matched the Drive listing. A 12-photo pilot and 2,486-photo backfill succeeded. Verified all JPEGs, exact key coverage, SQLite integrity and a repeat run with zero pending. Local preview storage uses 31.7 MiB. Read-only index verification found 3,100 faces and zero pending or failed images. No new recognition run or publication.
+
+After a fresh server launch with a current validation, Chrome finished eight preloads in 216 ms from navigation, showed twelve tiles within 298 ms of opening the album and loaded eight more within 124 ms of scrolling. Single samples only. Expired validation can require live reads. Hidden organizer tests exercised 120 synthetic saves.
+
 ## Gallery thumbnails
 
 Windows initialization passed 41 tests before edits. On the same eight real thumbnails the backend took 4.70 s before changes, 3.02 s cold and 1.70 s warm after changes. In a separate Chrome run preloading finished 3.72 s after navigation and the first eight tiles appeared 51 ms after clicking All photos. Measurements are single samples. Active browser tests passed lazy loading, fallback and one-use preload behavior. No indexing or hosted storage changes.

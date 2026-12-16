@@ -171,9 +171,12 @@
       "Keep access scoped to the organizer, refresh Drive membership periodically, reject expired or stale revisions, preserve live large preview and download checks."
     ],
     "verificationCommands": ["npm run verify", "uv run --locked pytest tests/test_thumbnails.py", "uv run --locked python -m scripts.check_gallery"],
-    "status": "in_progress",
-    "evidence": [],
-    "testedAt": null
+    "status": "passed",
+    "evidence": [
+      "All 2,498 indexed revisions verified and decoded from the separate local database. Repeat run found zero missing. Synthetic organizer saved 120 previews and model smoke produced a resized JPEG.",
+      "13 targeted gallery and download tests passed including expiry, changed credentials, revisions and revocation. Chrome after restart preloaded eight in 216 ms and decoded eight more in 124 ms after scrolling."
+    ],
+    "testedAt": "2026-12-17T00:16:07+05:30"
   },
   {
     "id": "F04",

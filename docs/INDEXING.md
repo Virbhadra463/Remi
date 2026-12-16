@@ -32,6 +32,18 @@ Adaptive halves the limit on Drive retry or network error signals, down to four.
 
 To change modes during a run, click **Pause** and wait for the active reads to settle. Close the old organizer after **Resume** appears if you updated the code. Reopen Remi-Organizer.cmd, select the speed, confirm consent and click **Resume**. The full-run checkbox is unnecessary on resume. Downloads waiting for processing may be fetched again. Completed unchanged photos stay indexed. Only the saved batch resumes, even when it contains more than 50 photos.
 
+## Persistent thumbnails
+
+The organizer makes a small JPEG from each successfully indexed photo using the same decoded frame. This also works when no faces are detected. Thumbnails are private, unencrypted copies in `data/thumbnails.sqlite3`, separate from the face index and encrypted Turso snapshots. Keep the directory outside shared or synced storage.
+
+To fill missing thumbnails for an existing local collection, run the following from the repository root.
+
+    uv run --locked python -m scripts.cache_thumbnails
+
+This reads the index and checks the current Drive listing. It skips existing revisions, uses Drive thumbnails where available and decodes originals in memory if needed. It never runs face matching or modifies the face index. Use `--limit 12` to try a small sample. A repeat run picks up missing previews.
+
+To remove all cached images, stop the gallery, organizer and any cache builder, then delete only `data/thumbnails.sqlite3`. Run the command again to rebuild it. Also remove this database when retiring the trip. Drive removals can take time to propagate to an open gallery. Close the gallery immediately if access must end now.
+
 ## Storage and removal
 
 Local SQLite at data/remi.sqlite3 contains sensitive unencrypted embeddings, file identifiers and checksums. Keep the PC protected and the directory outside shared or synced folders. No original photo is stored. Remove a photo from the source and manually run a complete metadata scan to invalidate its records. Replaced and removed records are invalidated before new processing. Failed or incomplete listings do not reconcile the index. Never distribute the index. Retire the local index and any hosted copies when the trip service ends.

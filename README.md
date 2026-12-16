@@ -89,6 +89,7 @@ See the [indexing guide](docs/INDEXING.md) for pause behavior, supported formats
 | Data | Location |
 | --- | --- |
 | Original photos | Google Drive. Remi reads them on demand. Downloads you choose to save create local copies and may include location metadata. |
+| Small gallery previews | `data/thumbnails.sqlite3` on the organizer’s PC. This **unencrypted** cache survives restarts. See [thumbnail access and removal](docs/INDEXING.md#persistent-thumbnails). |
 | Face embeddings, face boxes, file IDs, checksums and batch progress | `data/remi.sqlite3` on the organizer’s PC. This local database is **unencrypted**. |
 | Search reference and feedback | Temporary server memory for the current session. |
 | Optional encrypted snapshot | Turso, only after explicit manual publication with consent for hosted storage. There is no automatic sync. |

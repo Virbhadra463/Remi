@@ -10,7 +10,9 @@ Double-click **Remi-Gallery.cmd** from the project folder after initialization. 
 
 ## Thumbnail loading
 
-The private homepage starts fetching up to eight small previews while you decide what to open. If you open **All photos** immediately, the first tiles may still be arriving from Drive. Scrolling starts loading the next rows before they enter view. Unused browser preloads expire after 20 seconds. The server keeps recently used thumbnails in RAM until eviction or shutdown. No setup or reindexing is required.
+The private homepage preloads up to eight thumbnails. Scrolling loads nearby rows. The organizer saves small previews on this PC so the gallery can reuse them after a restart. See [persistent thumbnails](INDEXING.md#persistent-thumbnails) to fill or remove the cache.
+
+While browsing, Remi refreshes Drive permissions and revisions in the background about every five minutes. A removed photo can still be served from a listing up to ten minutes old. After expiry, Remi checks Drive directly until the listing refreshes. Opening an album after a long break may therefore take longer. Browser preloads can be used once within 20 seconds. Photos already displayed stay visible until the page is closed or refreshed.
 
 ## Review matches
 
@@ -28,7 +30,7 @@ Keep the tab and launcher open until the download finishes. Browsers with a save
 
 ## Boundaries
 
-This is a single-organizer preview on a trusted PC. It is not a shared or deployed site. No hosted snapshot is published. Drive permissions and the current checksum must match before a preview can be served. Google thumbnails may differ in framing from the larger preview. The gallery does not initiate indexing. After a manual indexing run, refresh the album to update the list.
+This is a single-organizer preview on a trusted PC. It is not a shared or deployed site. No hosted snapshot is published. Enlarged previews and downloads require live Drive permission and checksum checks. Google thumbnails may differ in framing from the larger preview. The gallery does not initiate indexing. After a manual indexing run, refresh the album to update the list.
 
 ## Verification
 
