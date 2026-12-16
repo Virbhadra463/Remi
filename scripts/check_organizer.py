@@ -3,9 +3,10 @@
 import tkinter as tk
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from api import organizer
+from api.drive import Inventory, Item
 from api.index_store import writer
 from api.indexing import Progress
 
@@ -64,9 +65,55 @@ def main() -> None:
             panel.start.invoke()
             assert thread.call_args.kwargs["args"] == (True, 50, False, 4)
             assert thread.return_value.start.call_count == 3
+            panel.events.put("idle")
+            panel.poll()
+            panel.modes[3].invoke()
+            panel.start.invoke()
+            assert thread.return_value.start.call_count == 3
+            panel.check.invoke()
+            panel.start.invoke()
+            assert thread.call_args.kwargs["args"] == (True, 50, False, 20)
+            panel.events.put(
+                Progress(
+                    state="processing", scheduled=100, indexed=40, seconds=80, target=16
+                )
+            )
+            panel.poll()
+            assert "Adaptive limit: 16 downloads" in panel.eta.get()
+            panel.modes[1].invoke()
+            assert panel.connections.get() == 20
             drive.assert_not_called()
+            # Resume a synthetic batch beyond the default 50-photo start limit.
+            clients = [MagicMock() for _ in range(20)]
+            drive.side_effect = clients
+            items = tuple(
+                Item(id=str(i), mimeType="image/jpeg", md5Checksum="v")
+                for i in range(120)
+            )
+            clients[0].scan.return_value = Inventory(1, 1, items)
+            clients[0].read_photo.return_value = b"synthetic"
+            with writer(organizer.DB) as db, db:
+                db.executemany(
+                    "INSERT INTO batch VALUES(?, 'v', 'model', NULL)",
+                    ((item.id,) for item in items),
+                )
+            with (
+                patch.object(organizer, "OpenCVFaces") as engine,
+                patch("api.adaptive.memory_limit", return_value=20),
+            ):
+                engine.return_value.version = "model"
+                engine.return_value.extract.return_value = []
+                panel.work(*thread.call_args.kwargs["args"])
+                assert engine.return_value.extract.call_count == 120
+            assert clients[0].read_photo.call_count == 120
+            assert all(c.retry_signal is clients[0].retry_signal for c in clients)
+            assert clients[0].retry_signal is not None
+            for client in clients:
+                client.session.__exit__.assert_called_once()
+            panel.poll()
+            assert panel.status.get() == "120 photos indexed locally"
             print(
-                "PASS organizer consent, modes, ETA, pause, targeted retry and Turbo resume"
+                "PASS organizer consent, modes, ETA, pause, retry, Turbo and Adaptive resume"
             )
     finally:
         window.destroy()

@@ -14,6 +14,7 @@ import cv2
 import psutil
 from google.auth.exceptions import GoogleAuthError
 
+from api.adaptive import MAX_READERS
 from api.check_drive import ROOT, connect
 from api.drive import DriveError
 from api.index_store import IndexStateError, pending, retryable, writer
@@ -93,10 +94,15 @@ class Organizer:
             font=("Segoe UI", 10, "bold"),
         ).pack(side="left", padx=(0, 8))
         self.modes: list[tk.Radiobutton] = []
-        for label, count in (("Eco", 1), ("Balanced", 2), ("Turbo", 4)):
+        for label, count in (
+            ("Eco (1)", 1),
+            ("Balanced (2)", 2),
+            ("Turbo (4)", 4),
+            ("Adaptive (4–20)", MAX_READERS),
+        ):
             mode = tk.Radiobutton(
                 speeds,
-                text=f"{label} ({count})",
+                text=label,
                 variable=self.connections,
                 value=count,
                 bg=PAPER,
@@ -234,9 +240,13 @@ class Organizer:
             with ExitStack() as sessions:
                 drive = connect()
                 sessions.enter_context(drive.session)
+                adaptive = connections == MAX_READERS
+                signal = Event() if adaptive else None
+                drive.retry_signal = signal
                 extra = []
                 for _ in range(connections - 1):
                     reader = connect()
+                    reader.retry_signal = signal
                     sessions.enter_context(reader.session)
                     extra.append(partial(drive.read_photo, transport=reader))
                 run(
@@ -250,6 +260,8 @@ class Organizer:
                     pause=self.pause,
                     report=self.events.put,
                     extra_readers=extra,
+                    adaptive=adaptive,
+                    retry_signal=signal,
                 )
         except (DriveError, IndexStateError) as exc:
             self.events.put(str(exc))
@@ -294,7 +306,10 @@ class Organizer:
                 self.eta.set("")
                 self.stats.set("Stopped  /  " + event)
             else:
-                self.eta.set(remaining(event))
+                eta = remaining(event)
+                if event.target and eta:
+                    eta += f"    /    Adaptive limit: {event.target} downloads"
+                self.eta.set(eta)
                 done = event.indexed + event.failed
                 self.bar["value"] = 100 * done / max(1, event.scheduled)
                 self.status.set(
