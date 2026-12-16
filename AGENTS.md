@@ -19,7 +19,7 @@
 - For manual use run uv run --locked uvicorn api.main:app --host 127.0.0.1 --port 8000
 - In another terminal run npm run dev and visit http://127.0.0.1:3000.
 - Refresh after starting or stopping the API to check the status.
-- Keep configuration local. See .env.example. Phase 0 needs no credentials.
+- Keep configuration local. See .env.example. For the private F01 check read docs/DRIVE.md. Startup and automated tests need no credentials.
 
 ## Boundaries
 - WIP is one feature. Keep other features unchanged.

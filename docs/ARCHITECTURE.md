@@ -2,9 +2,13 @@
 
 ## Running today
 
-The Next.js App Router in app/ renders a dynamic status page. Its server calls FastAPI GET /health on loopback (optional server-only API_ORIGIN). The only success payload is {"status":"ok"}. Timeouts, malformed responses and failed requests display an unavailable state. No Drive or database access occurs.
+The Next.js App Router in app/ renders a dynamic status page. Its server calls FastAPI GET /health on loopback (optional server-only API_ORIGIN). The only success payload is {"status":"ok"}. Timeouts, malformed responses and failed requests display an unavailable state. Startup and health checks do not access Drive or the database.
 
 api/main.py owns the application. tests/ checks the API contract and tracker invariants. scripts/verify.py runs static checks, tests and a production build, then probes both services over HTTP on temporary ports. The smoke check owns and cleans up its processes.
+
+## Organizer Drive check (F01)
+
+See [Drive setup](DRIVE.md). api/check_drive.py loads server-only settings and creates a read-only Google session. api/drive.py validates paginated responses, traverses ordinary folders and limits media reads to IDs from a successful scan. No public endpoints or background triggers. A scan is a point-in-time allowlist. Revalidate membership before serving future user requests.
 
 ## Planned boundaries
 

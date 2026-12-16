@@ -1,0 +1,181 @@
+"""Drive v3 reader. Only fetch media discovered in a successful root scan."""
+
+import hashlib
+import io
+from collections import deque
+from dataclasses import dataclass
+from typing import Annotated
+
+import requests
+from PIL import Image
+from pydantic import BaseModel, Field, ValidationError
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+FILES = "https://www.googleapis.com/drive/v3/files"
+FOLDER = "application/vnd.google-apps.folder"
+MAX_BYTES = 40 * 1024 * 1024
+DriveID = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]+$")]
+
+
+class DriveError(Exception):
+    """Only use constant, non-sensitive codes."""
+
+
+class Item(BaseModel):
+    id: DriveID
+    mimeType: str
+    trashed: bool = False
+    md5Checksum: str | None = None
+    size: int | None = Field(default=None, ge=0)
+
+
+class Page(BaseModel):
+    files: list[Item]
+    nextPageToken: str | None = None
+    incompleteSearch: bool = False
+
+
+@dataclass(frozen=True)
+class Inventory:
+    folders: int
+    pages: int
+    photos: tuple[Item, ...]
+
+
+class Drive:
+    def __init__(self, session: requests.Session, root: str):
+        self.session = session
+        self.root = root
+        self._photos: dict[str, Item] = {}
+        retry = Retry(
+            total=3,
+            backoff_factor=0.5,
+            allowed_methods={"GET"},
+            status_forcelist=(429, 500, 502, 503, 504),
+            raise_on_status=False,
+        )
+        session.mount(FILES, HTTPAdapter(max_retries=retry))
+
+    def _get(self, path: str, params: dict[str, str]) -> requests.Response:
+        try:
+            response = self.session.get(
+                FILES + path,
+                params=params,
+                timeout=(10, 45),
+                stream=True,
+                allow_redirects=False,
+            )
+        except requests.RequestException:
+            raise DriveError("network_error") from None
+        if response.status_code != 200:
+            response.close()
+            code = {
+                401: "authentication_failed",
+                403: "access_denied",
+                404: "missing_or_inaccessible",
+                429: "rate_limited",
+            }.get(response.status_code, "drive_request_failed")
+            raise DriveError(code)
+        return response
+
+    def scan(self) -> Inventory:
+        self._photos.clear()
+        try:
+            return self._scan()
+        except (ValidationError, ValueError, requests.RequestException):
+            raise DriveError("invalid_drive_response") from None
+
+    def _scan(self) -> Inventory:
+        with self._get("/" + self.root, {"fields": "id,mimeType,trashed"}) as response:
+            root = Item.model_validate(response.json())
+        if root.id != self.root or root.trashed or root.mimeType != FOLDER:
+            raise DriveError("invalid_folder")
+        queue = deque([root.id])
+        folders = {root.id}
+        photos: dict[str, Item] = {}
+        pages = 0
+        while queue:
+            parent = queue.popleft()
+            params = {
+                "q": f"'{parent}' in parents and trashed = false",
+                "fields": "nextPageToken,incompleteSearch,files(id,mimeType,trashed,md5Checksum,size)",
+                "pageSize": "1000",
+                "spaces": "drive",
+            }
+            tokens: set[str] = set()
+            while True:
+                with self._get("", params) as response:
+                    page = Page.model_validate(response.json())
+                pages += 1
+                if page.incompleteSearch:
+                    raise DriveError("incomplete_search")
+                for item in page.files:
+                    if item.trashed:
+                        continue
+                    if item.mimeType == FOLDER and item.id not in folders:
+                        folders.add(item.id)
+                        queue.append(item.id)
+                    elif item.mimeType.startswith("image/"):
+                        photos[item.id] = item
+                token = page.nextPageToken
+                if not token:
+                    break
+                if token in tokens:
+                    raise DriveError("repeated_page_token")
+                tokens.add(token)
+                params["pageToken"] = token
+        self._photos = photos
+        return Inventory(len(folders), pages, tuple(photos.values()))
+
+    def read_photo(self, file_id: str) -> bytes:
+        photo = self._photos.get(file_id)
+        if photo is None:
+            raise DriveError("outside_scan")
+        if (photo.size or 0) > MAX_BYTES:
+            raise DriveError("image_too_large")
+        data = bytearray()
+        try:
+            with self._get("/" + photo.id, {"alt": "media"}) as response:
+                for chunk in response.iter_content(65536):
+                    if len(data) + len(chunk) > MAX_BYTES:
+                        raise DriveError("image_too_large")
+                    data.extend(chunk)
+        except requests.RequestException:
+            raise DriveError("download_failed") from None
+        if photo.size is not None and len(data) != photo.size:
+            raise DriveError("size_mismatch")
+        if (
+            photo.md5Checksum
+            and hashlib.md5(data, usedforsecurity=False).hexdigest()
+            != photo.md5Checksum
+        ):
+            raise DriveError("content_changed")
+        return bytes(data)
+
+
+def check_one(drive: Drive) -> dict[str, int]:
+    inventory = drive.scan()
+    sample = next(
+        (
+            p
+            for p in inventory.photos
+            if p.mimeType in {"image/jpeg", "image/png", "image/webp"}
+            and (p.size or 0) <= MAX_BYTES
+        ),
+        None,
+    )
+    if sample is None:
+        raise DriveError("no_supported_sample")
+    data = drive.read_photo(sample.id)
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            image.verify()
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
+        raise DriveError("invalid_image") from None
+    return {
+        "folders": inventory.folders,
+        "pages": inventory.pages,
+        "images": len(inventory.photos),
+        "verified": 1,
+    }

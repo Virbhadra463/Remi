@@ -2,10 +2,24 @@
 name = "remi"
 version = "0.0.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1"]
+dependencies = [
+    "fastapi>=0.115,<1",
+    "google-auth[requests]>=2.63.7",
+    "pillow>=13.0.0",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "uvicorn>=0.34,<1",
+]
 
 [dependency-groups]
-dev = ["pytest", "httpx", "ruff", "mypy"]
+dev = [
+    "pytest",
+    "httpx",
+    "ruff",
+    "mypy",
+    "types-requests>=2.33.0.20261030",
+]
 
 [tool.mypy]
 strict = true

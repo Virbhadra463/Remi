@@ -32,11 +32,15 @@
     ],
     "verificationCommands": [
       "npm run verify",
-      "uv run pytest tests/test_f01.py"
+      "uv run --locked pytest tests/test_f01.py",
+      "uv run --locked python -m api.check_drive"
     ],
-    "status": "pending",
-    "evidence": [],
-    "testedAt": null
+    "status": "blocked",
+    "evidence": [
+      "npm run verify passed including 11 simulated Drive tests and both startup states.",
+      "Live check returned credentials_missing. Real folder access and media verification pending."
+    ],
+    "testedAt": "2026-12-16T11:11:59.182Z"
   },
   {
     "id": "F02",

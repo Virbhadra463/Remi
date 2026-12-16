@@ -17,3 +17,7 @@ Use [Vercel Hobby](https://vercel.com/docs/plans/hobby) for Next.js and [Render 
 ## Manual indexing
 
 The organizer controls when processing consumes resources. One click starts one incremental run. Uploads and restarts leave the indexer idle. This replaces periodic scans and automatic catch-up.
+
+## 2026-12-16 · F01 Drive access
+
+Use a dedicated service account with Viewer sharing on the trip folder and drive.readonly scope. This avoids storing an organizer-wide personal refresh token. Use Google Auth with requests against Drive v3. Keep verification local to the operator while friend access is unfinished. Skip shortcuts to avoid traversing unrelated trees. Use Pillow now for one in-memory verification. No biometric processing.
