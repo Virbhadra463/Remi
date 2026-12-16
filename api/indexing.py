@@ -1,5 +1,6 @@
 """One synchronous, explicitly requested run. No automatic start or resume."""
 
+from collections import deque
 from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import closing
@@ -10,6 +11,7 @@ from threading import Event
 from time import monotonic, process_time
 from typing import Protocol
 
+from api.adaptive import MAX_READERS, Adaptive
 from api.drive import DriveError, Inventory
 from api.index_store import (
     Face,
@@ -42,7 +44,10 @@ Reader = Callable[[str], bytes]
 
 
 def downloads(
-    keys: list[str], readers: Sequence[Reader], pause: Event
+    keys: list[str],
+    readers: Sequence[Reader],
+    pause: Event,
+    adaptive: Adaptive | None = None,
 ) -> Generator[tuple[str, Callable[[], bytes]], None, None]:
     """At most one outstanding transfer per session. Consume in batch order."""
     if len(readers) == 1:
@@ -52,19 +57,23 @@ def downloads(
             yield key, partial(readers[0], key)
         return
     with ThreadPoolExecutor(max_workers=len(readers)) as pool:
-        inflight: dict[int, Future[bytes]] = {}
-        for j, reader in enumerate(readers[: len(keys)]):
-            if pause.is_set():
-                return
-            inflight[j] = pool.submit(reader, keys[j])
-        for i, key in enumerate(keys):
-            if pause.is_set():
-                break
-            # Fill a rolling window. Never reuse a session before its read ends.
-            yield key, inflight.pop(i).result
-            j = i + len(readers)
-            if j < len(keys) and not pause.is_set():
-                inflight[j] = pool.submit(readers[i % len(readers)], keys[j])
+        available = deque(readers)
+        inflight: deque[tuple[str, Reader, Future[bytes]]] = deque()
+        cursor = 0
+        while (cursor < len(keys) or inflight) and not pause.is_set():
+            target = adaptive.limit if adaptive else len(readers)
+            # When the limit drops, drain outstanding reads without replacing them.
+            while available and len(inflight) < target and cursor < len(keys):
+                if pause.is_set():
+                    return
+                reader = available.popleft()
+                key = keys[cursor]
+                inflight.append((key, reader, pool.submit(reader, key)))
+                cursor += 1
+            key, reader, transfer = inflight.popleft()
+            yield key, transfer.result
+            del transfer
+            available.appendleft(reader)
 
 
 @dataclass
@@ -79,6 +88,7 @@ class Progress:
     last_error: str = ""
     seconds: float = 0
     cpu_seconds: float = 0
+    target: int = 0
 
 
 def run(
@@ -93,11 +103,15 @@ def run(
     pause: Event | None = None,
     report: Callable[[Progress], None] | None = None,
     extra_readers: Sequence[Reader] = (),
+    adaptive: bool = False,
+    retry_signal: Event | None = None,
 ) -> Progress:
     if not consent:
         raise IndexStateError("consent_required")
-    if len(extra_readers) > 3:
+    if len(extra_readers) > (MAX_READERS - 1 if adaptive else 3):
         raise IndexStateError("too_many_readers")
+    if adaptive and len(extra_readers) != MAX_READERS - 1:
+        raise IndexStateError("adaptive_readers_required")
     if limit is not None and limit < 1:
         raise IndexStateError("invalid_limit")
     start, cpu = monotonic(), process_time()
@@ -123,6 +137,9 @@ def run(
         keys, stats.skipped = plan(db, items, engine.version, limit, resume, retry)
         checksums = {item.id: item.md5Checksum for item in items}
         stats.scheduled = len(keys)
+        tuning = Adaptive(retry_signal) if adaptive else None
+        if tuning:
+            stats.target = tuning.limit
         emit("processing")
         stop = pause or Event()
         readers = (source.read_photo, *extra_readers)
@@ -130,10 +147,22 @@ def run(
         def checked(read: Reader, key: str) -> bytes:
             if not checksums[key]:
                 raise DriveError("checksum_missing")
-            return read(key)
+            try:
+                return read(key)
+            except DriveError as exc:
+                if tuning and str(exc) in {
+                    "rate_limited",
+                    "network_error",
+                    "drive_request_failed",
+                    "download_failed",
+                    "access_denied",
+                    "authentication_failed",
+                }:
+                    tuning.trouble.set()
+                raise
 
         with closing(
-            downloads(keys, [partial(checked, r) for r in readers], stop)
+            downloads(keys, [partial(checked, r) for r in readers], stop, tuning)
         ) as stream:
             for key, receive in stream:
                 try:
@@ -153,6 +182,9 @@ def run(
                     save(db, key, faces)
                     stats.indexed += 1
                     stats.faces += len(faces)
+                if tuning:
+                    tuning.observe()
+                    stats.target = tuning.limit
                 emit("processing")
         emit("paused" if stats.indexed + stats.failed < len(keys) else "finished")
         return stats

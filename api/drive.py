@@ -4,6 +4,7 @@ import hashlib
 import io
 from collections import deque
 from dataclasses import dataclass
+from threading import Event
 from typing import Annotated
 
 import requests
@@ -55,6 +56,7 @@ class Drive:
     def __init__(self, session: requests.Session, root: str):
         self.session = session
         self.root = root
+        self.retry_signal: Event | None = None
         self._photos: dict[str, Item] = {}
         retry = Retry(
             total=3,
@@ -76,6 +78,10 @@ class Drive:
             )
         except requests.RequestException:
             raise DriveError("network_error") from None
+        if self.retry_signal is not None and getattr(
+            getattr(response.raw, "retries", None), "history", False
+        ):
+            self.retry_signal.set()
         if response.status_code != 200:
             response.close()
             code = {

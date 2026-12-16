@@ -2,6 +2,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+from threading import Event
 from unittest.mock import Mock, patch
 
 import pytest
@@ -28,6 +29,16 @@ def reader(*responses: requests.Response) -> tuple[Drive, Mock]:
     session = Mock(spec=requests.Session)
     session.get.side_effect = responses
     return Drive(session, "root"), session.get
+
+
+def test_success_after_retry_signals_pressure() -> None:
+    response = reply(ROOT)
+    response.raw = Mock()
+    response.raw.retries.history = (429,)
+    drive, _ = reader(response, reply({"files": []}))
+    drive.retry_signal = Event()
+    drive.scan()
+    assert drive.retry_signal.is_set()
 
 
 def test_scan_and_retrieve() -> None:

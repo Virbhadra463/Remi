@@ -4,6 +4,7 @@ from threading import Barrier, Event
 
 import pytest
 
+from api import adaptive
 from api.drive import DriveError, Inventory, Item
 from api.index_store import Face, IndexStateError, pending, writer
 from api.indexing import Progress, run
@@ -210,3 +211,93 @@ def test_parallel_limits(tmp_path: Path) -> None:
     )
     assert sorted(source.downloads) == list("0234")
     assert (result.failed, result.indexed) == (1, 4)
+
+
+def test_adaptive_limits(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = 0.0
+    monkeypatch.setattr(adaptive, "monotonic", lambda: clock)
+    monkeypatch.setattr(adaptive, "memory_limit", lambda: 20)
+    control = adaptive.Adaptive()
+    assert control.limit == 12
+    for duration, expected in [(40, 16), (30, 20), (20, 20), (25, 16), (25, 12)]:
+        clock += duration
+        for _ in range(adaptive.WINDOW):
+            control.observe()
+        assert control.limit == expected
+    for expected in (6, 4, 4):
+        control.trouble.set()
+        control.observe()
+        assert control.limit == expected
+    monkeypatch.setattr(adaptive, "memory_limit", lambda: 8)
+    control = adaptive.Adaptive()
+    assert control.limit == 8
+    monkeypatch.setattr(adaptive, "memory_limit", lambda: 4)
+    control.observe()
+    assert control.limit == 4
+
+
+def test_adaptive_pause_and_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(adaptive, "memory_limit", lambda: 20)
+    source = FakeDrive(90)
+    model = Detector()
+    path = tmp_path / "adaptive.sqlite"
+    pause = Event()
+    signal = Event()
+    targets = []
+
+    def watch(p: Progress) -> None:
+        if p.state == "processing":
+            targets.append(p.target)
+            if p.indexed == 1:
+                signal.set()
+            if p.indexed == 3:
+                pause.set()
+
+    readers = [source.read_photo] * 19
+    result = run(
+        path,
+        source,
+        model,
+        consent=True,
+        adaptive=True,
+        extra_readers=readers,
+        report=watch,
+        limit=None,
+        pause=pause,
+        retry_signal=signal,
+    )
+    assert targets == [12, 12, 6, 6]
+    assert result.state == "paused" and model.calls == 3
+    assert len(source.downloads) == 13
+    source.downloads.clear()
+    source.broken.add("3")
+    result = run(
+        path,
+        source,
+        model,
+        consent=True,
+        adaptive=True,
+        extra_readers=readers,
+        resume=True,
+        report=watch,
+    )
+    assert targets[5] == 6
+    assert (result.indexed, result.failed) == (86, 1)
+    assert sorted(map(int, source.downloads)) == list(range(3, 90))
+    source.broken.clear()
+    source.downloads.clear()
+    assert (
+        run(
+            path,
+            source,
+            model,
+            consent=True,
+            adaptive=True,
+            extra_readers=readers,
+            retry=True,
+        ).indexed
+        == 1
+    )
+    assert source.downloads == ["3"]

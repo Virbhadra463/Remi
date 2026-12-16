@@ -90,6 +90,20 @@
     "testedAt": "2026-12-16T22:10:50+05:30"
   },
   {
+    "id": "F02-adaptive",
+    "phase": 2,
+    "title": "Adaptive Drive transfers",
+    "dependencies": ["F02-speed"],
+    "acceptanceCriteria": [
+      "Start at 12 when memory allows. Adjust between 4 and 20 using measured throughput, available RAM and Drive failures.",
+      "Display the target in the organizer. Preserve fixed modes, bounded reads, manual pause and resume, checksums and a single index writer."
+    ],
+    "verificationCommands": ["npm run verify", "uv run --locked python -m scripts.check_organizer", "uv run --locked pytest tests/test_f02.py"],
+    "status": "in_progress",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
     "id": "F03",
     "phase": 2,
     "title": "Reference search",
