@@ -74,8 +74,42 @@ def test_private_disk_route(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
         assert client.get(url + "?prefetch=true", headers=headers).content == data
         offline.assert_not_called()
         assert client.get(url + "?large=true", headers=headers).status_code == 502
+        with sqlite3.connect(index) as db:
+            db.execute("UPDATE photos SET checksum='v2'")
+        assert client.get(url, headers=headers).status_code == 502
+        with sqlite3.connect(index) as db:
+            db.execute("UPDATE photos SET checksum='v'")
         credentials.write_text("different")
         assert client.get(url, headers=headers).status_code == 502
         with sqlite3.connect(index) as db:
             db.execute("DELETE FROM photos")
         assert client.get(url, headers=headers).status_code == 404
+
+
+def test_refresh_revokes_removed_tiles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from unittest.mock import MagicMock
+
+    creds = tmp_path / "creds"
+    creds.write_text("test")
+    account = scope("root", creds)
+    store = Store(tmp_path / "index.sqlite")
+    store.initialize()
+    key = identity("root", "pic", "v")
+    store.put(key, encode(Image.new("RGB", (80, 80))))
+    store.validate("root", account, listing(), time() - MAX_AGE - 1)
+    drive = MagicMock(root="root")
+    drive.scan.side_effect = [
+        DriveError("incomplete_search"),
+        listing(),
+        Inventory(1, 1, ()),
+    ]
+    monkeypatch.setattr(gallery, "connect", lambda: drive)
+    monkeypatch.setattr(gallery, "drive_config", lambda: ("root", creds))
+    refresh = gallery.AccessRefresh()
+    for expected in (False, True, False):
+        refresh.lock.acquire()
+        refresh.refresh(store)
+        assert bool(store.get(key, account)) == expected
+    assert not store.existing()

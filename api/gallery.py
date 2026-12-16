@@ -141,7 +141,11 @@ def borrow(file_id: str) -> Iterator[PreviewClient]:
         clients.put_nowait(client)
 
 
-def catalog(user: bytes) -> dict[str, tuple[str, str]]:
+_ids: dict[str, str] = {}
+
+
+def catalog(user: bytes, requested: str | None = None) -> dict[str, tuple[str, str]]:
+    global _ids
     key = os.getenv("REMI_ORGANIZER_KEY", "")
     if not key or not hmac.compare_digest(hashlib.sha256(key.encode()).digest(), user):
         raise HTTPException(403, "organizer_only")
@@ -151,10 +155,21 @@ def catalog(user: bytes) -> dict[str, tuple[str, str]]:
         with closing(
             sqlite3.connect(service.path.resolve().as_uri() + "?mode=ro", uri=True)
         ) as db:
-            return {
+            # The map is only a lookup hint. Recheck both ownership and the
+            # current SQLite revision for each tile, even after reindexing.
+            if requested is not None:
+                known = _ids.get(requested)
+                if known and opaque_key(user, known) == requested:
+                    row = db.execute(
+                        "SELECT id,checksum FROM photos WHERE id=?", (known,)
+                    ).fetchone()
+                    return {requested: row} if row else {}
+            rows = {
                 opaque_key(user, k): (k, c)
                 for k, c in db.execute("SELECT id,checksum FROM photos ORDER BY rowid")
             }
+            _ids = {token: row[0] for token, row in rows.items()}
+            return rows
     except sqlite3.Error:
         raise HTTPException(503, "index_unavailable") from None
 
@@ -252,7 +267,7 @@ def photos(user: Owner, response: Response) -> list[str]:
 def photo(
     key: str, user: Owner, large: bool = False, prefetch: bool = False
 ) -> Response:
-    row = catalog(user).get(key)
+    row = catalog(user, key).get(key)
     if not row:
         raise HTTPException(404, "not_indexed")
     try:
