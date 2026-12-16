@@ -1,6 +1,6 @@
 # Phase 0 checkpoint · 2026-12-16
 
-F00 passed. Latest checkpoint is the initial main commit (git log -1). No feature in progress. Phase 1 has not started.
+F00 passed. Initial verified snapshot is c7f9886. Use git log -1 for the latest checkpoint and origin/main on GitHub (Virbhadra463/Remi) for shared history. No feature in progress. Phase 1 has not started.
 
 ## Results
 

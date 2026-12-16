@@ -52,3 +52,5 @@
 4. Run final checks including tracker validation after evidence updates.
 5. Stage only intended files, review git diff --cached --check and commit atomically.
 6. Verify clean status and latest commit. Stop at the requested phase boundary.
+7. Push verified checkpoints to origin (https://github.com/Virbhadra463/Remi.git). Main tracks origin/main. Never force-push over divergent work.
+8. Verify the remote branch SHA matches the local commit. Record any push failure in the handoff.
