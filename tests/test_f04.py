@@ -31,6 +31,7 @@ def test_cached_preview_requires_live_access(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = tmp_path / "credentials"
+    monkeypatch.setattr(search_routes.service, "path", tmp_path / "test.sqlite")
     path.touch()
     drive = Mock(root="root")
     drive.indexed_photo.side_effect = [

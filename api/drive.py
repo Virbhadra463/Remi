@@ -93,14 +93,14 @@ class Drive:
             raise DriveError(code)
         return response
 
-    def scan(self) -> Inventory:
+    def scan(self, *, thumbnails: bool = False) -> Inventory:
         self._photos.clear()
         try:
-            return self._scan()
+            return self._scan(thumbnails)
         except (ValidationError, ValueError, requests.RequestException):
             raise DriveError("invalid_drive_response") from None
 
-    def _scan(self) -> Inventory:
+    def _scan(self, thumbnails: bool) -> Inventory:
         with self._get("/" + self.root, {"fields": "id,mimeType,trashed"}) as response:
             root = Item.model_validate(response.json())
         if root.id != self.root or root.trashed or root.mimeType != FOLDER:
@@ -109,11 +109,12 @@ class Drive:
         folders = {root.id}
         photos: dict[str, Item] = {}
         pages = 0
+        extra = ",thumbnailLink" if thumbnails else ""
         while queue:
             parent = queue.popleft()
             params = {
                 "q": f"'{parent}' in parents and trashed = false",
-                "fields": "nextPageToken,incompleteSearch,files(id,mimeType,trashed,md5Checksum,size,imageMediaMetadata(time))",
+                "fields": f"nextPageToken,incompleteSearch,files(id,mimeType,trashed,md5Checksum,size,imageMediaMetadata(time){extra})",
                 "pageSize": "1000",
                 "spaces": "drive",
             }

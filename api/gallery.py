@@ -8,10 +8,12 @@ from collections import OrderedDict
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
+from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 from queue import Empty, LifoQueue
-from threading import BoundedSemaphore, Lock
+from threading import BoundedSemaphore, Lock, Thread
+from time import monotonic, time
 from urllib.parse import urlsplit
 
 import requests
@@ -24,6 +26,7 @@ from api.decoding import decode
 from api.drive import Drive, DriveError
 from api.indexing import ImageError
 from api.search_routes import Owner, service
+from api.thumbnail_store import Store, identity, scope
 
 router = APIRouter(prefix="/api/photos")
 slots = BoundedSemaphore(3)
@@ -72,6 +75,48 @@ clients: LifoQueue[PreviewClient] = LifoQueue(THUMB_WORKERS)
 thumbnails = Thumbnails()
 
 
+class AccessRefresh:
+    """Coalesce gallery activity into one background metadata validation."""
+
+    def __init__(self) -> None:
+        self.lock = Lock()
+        self.next_check = 0.0
+
+    def request(self, store: Store) -> None:
+        if not store.path.is_file() or not self.lock.acquire(blocking=False):
+            return
+        if monotonic() < self.next_check:
+            self.lock.release()
+            return
+        Thread(target=self.refresh, args=(store,), daemon=True).start()
+
+    def refresh(self, store: Store) -> None:
+        try:
+            started = time()
+            root, path = drive_config()
+            account = scope(root, path)
+            drive = connect()
+            with drive.session:
+                inventory = drive.scan()
+            if drive.root != root:
+                raise DriveError("configuration_changed")
+            store.validate(root, account, inventory, started)
+            self.next_check = monotonic() + 300
+        except (OSError, ValueError, sqlite3.Error, GoogleAuthError, DriveError):
+            # A failed listing must never extend the lifetime of previous grants.
+            self.next_check = monotonic() + 30
+        finally:
+            self.lock.release()
+
+
+refresh = AccessRefresh()
+
+
+@lru_cache(maxsize=12000)
+def opaque_key(user: bytes, file_id: str) -> str:
+    return hmac.digest(user, file_id.encode(), "sha256").hex()
+
+
 @contextmanager
 def borrow(file_id: str) -> Iterator[PreviewClient]:
     root, path = drive_config()
@@ -107,7 +152,7 @@ def catalog(user: bytes) -> dict[str, tuple[str, str]]:
             sqlite3.connect(service.path.resolve().as_uri() + "?mode=ro", uri=True)
         ) as db:
             return {
-                hmac.digest(user, k.encode(), "sha256").hex(): (k, c)
+                opaque_key(user, k): (k, c)
                 for k, c in db.execute("SELECT id,checksum FROM photos ORDER BY rowid")
             }
     except sqlite3.Error:
@@ -158,9 +203,28 @@ def preview(
         with drive.session:
             drive.indexed_photo(file_id, checksum)
             return render(drive, file_id, True)
+    store = Store(service.path)
+    if store.path.is_file():
+        refresh.request(store)
+        root, path = drive_config()
+        try:
+            disk = store.get(identity(root, file_id, checksum), scope(root, path))
+            if disk:
+                return disk
+        except sqlite3.Error:
+            pass
     with thumb_slots, borrow(file_id) as client:
-        # Recheck access, ancestry and revision even when we already have the pixels.
+        # New, expired or unavailable validation requires direct authorization.
         url = client.drive.indexed_photo(file_id, checksum)
+        if store.path.is_file():
+            try:
+                disk = store.get(
+                    identity(client.drive.root, file_id, checksum), b"", live=True
+                )
+                if disk:
+                    return disk
+            except sqlite3.Error:
+                pass
         key = (client.drive.root, file_id, checksum)
         cached = thumbnails.get(key)
         if cached is not None:
@@ -178,7 +242,10 @@ def preview(
 @router.get("")
 def photos(user: Owner, response: Response) -> list[str]:
     response.headers["Cache-Control"] = "private, no-store"
-    return list(catalog(user))
+    keys = list(catalog(user))
+    if keys:
+        refresh.request(Store(service.path))
+    return keys
 
 
 @router.get("/{key}")

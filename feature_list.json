@@ -162,6 +162,20 @@
     "testedAt": "2026-12-17T00:03:40+05:30"
   },
   {
+    "id": "F04-disk",
+    "phase": 3,
+    "title": "Persistent private thumbnails",
+    "dependencies": ["F04-thumbnails"],
+    "acceptanceCriteria": [
+      "Backfill small local previews without face processing. Save thumbnails for new manual indexing results and reuse them after restart.",
+      "Keep access scoped to the organizer, refresh Drive membership periodically, reject expired or stale revisions, preserve live large preview and download checks."
+    ],
+    "verificationCommands": ["npm run verify", "uv run --locked pytest tests/test_thumbnails.py", "uv run --locked python -m scripts.check_gallery"],
+    "status": "in_progress",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
     "id": "F04",
     "phase": 3,
     "title": "Gallery",
