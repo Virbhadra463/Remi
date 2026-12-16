@@ -1,4 +1,4 @@
-# Trip Photo Finder operating manual
+# Remi operating manual
 
 ## Start here
 1. Read this file and [product requirements](docs/PRODUCT.md).

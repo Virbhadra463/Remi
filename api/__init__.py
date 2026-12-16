@@ -1,1 +1,1 @@
-"""Trip Photo Finder API."""
+"""Remi API."""

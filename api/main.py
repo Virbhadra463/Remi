@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-app = FastAPI(title="Trip Photo Finder")
+app = FastAPI(title="Remi")
 
 
 @app.get("/health")

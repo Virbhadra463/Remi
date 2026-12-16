@@ -72,7 +72,7 @@ def smoke() -> None:
         api,
     ]
     with server(frontend, url) as page:
-        assert "Trip Photo Finder" in page and "API unavailable" in page
+        assert "Remi" in page and "API unavailable" in page
         print("PASS offline", flush=True)
         with server(backend, os.environ["API_ORIGIN"] + "/health") as health:
             assert json.loads(health) == {"status": "ok"}

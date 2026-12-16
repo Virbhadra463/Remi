@@ -9,7 +9,7 @@ api/main.py owns the application. tests/ checks the API contract and tracker inv
 ## Planned boundaries
 
 - app/ uses TypeScript, Tailwind and shadcn/ui as controls become necessary. Keep hooks and API client separate. Never expose Google credentials or raw embeddings.
-- api/ routes delegate to services for Drive API v3, indexing, matching and zipfile. Keep authorization middleware and SQLite queries separate. Use one backend with one indexing writer and durable storage on the hosted server.
+- api/ routes delegate to services for Drive API v3, indexing, matching and zipfile. Keep authorization middleware and SQLite queries separate. Use one backend with one indexing writer. Target Vercel Hobby for Next.js and Render Free for FastAPI. Render local SQLite is temporary. Durable storage must be approved and verified before hosted indexing.
 - Organizer-only operations connect Drive, start/resume indexing and read aggregate status. Resolve only authorized descendants of the configured root. Handle page tokens, file changes and permission failures.
 - Pillow and OpenCV decode and orient in memory. InsightFace produces face rectangles and embeddings. Persist successful file data transactionally. Discard raw temporary images.
 - Authenticated friend operations cover consent, reference upload/deletion, search, feedback and original/ZIP downloads. Check ownership and allowed photo IDs on every request. NumPy compares normalized vectors. Timestamp neighbors provide suggestions only.

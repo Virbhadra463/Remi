@@ -1,4 +1,4 @@
-# Decisions
+    # Decisions
 
 ## 2026-12-16 · F00
 
@@ -7,3 +7,9 @@
 - Test production HTML against a real API and a missing API. A mocked health response alone would miss integration failures. Browser interaction tests belong with interactive features.
 - Target a hosted server with persistent SQLite storage per user preference. Bind only to loopback during setup. No public deployment or provider selected.
 - Keep the supplied Drive root ID in ignored .env.local. Do not embed it in code or documentation. Confirm folder ownership and access before choosing OAuth or an explicitly shared service account. No credentials are needed for setup.
+
+## 2026-12-16 · Remi and hosting constraints
+
+The owner created the shared Drive folder. Keep source access read-only. The name Remi comes from reminiscence. The supplied reference guides the future search screen.
+
+Use [Vercel Hobby](https://vercel.com/docs/plans/hobby) for Next.js and [Render Free](https://render.com/docs/free) for FastAPI. Budget is INR 0. Do not enable paid resources, automatic upgrades or billable overages. Free web services lose SQLite files on spin-down, restart and redeploy. [Persistent disks](https://render.com/docs/disks) require paid hosting. Durable storage remains unresolved. Get approval before changing the architecture. Do not put biometric data in the shared photo folder or Git.

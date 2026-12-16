@@ -1,4 +1,6 @@
-# Friends-only Trip Photo Finder
+# Remi
+
+The name comes from reminiscence. Remi helps friends rediscover shared trips. The organizer created and owns the shared Drive folder.
 
 A private hosted web app for friends to find themselves among 7,000–10,000 photos in a shared Google Drive folder. The organizer operates the index. Friends use a phone or computer to search and download originals.
 
@@ -14,7 +16,7 @@ A private hosted web app for friends to find themselves among 7,000–10,000 pho
 
 ## Design brief
 
-Use a retro travel scrapbook with warm paper, mustard #D79922, cream #EFE2BA, vermilion #F13C20, royal blue #4056A1 and lavender #C5CBE3. Use organic travel drawings, whitespace and restrained motion. Consider Patrick Hand SC and Patrick Hand with readable controls. Avoid dashboard grids of cards, glass and gradients. Obtain the missing visual reference before final styling.
+Use a retro travel scrapbook with warm paper, mustard #D79922, cream #EFE2BA, vermilion #F13C20, royal blue #4056A1 and lavender #C5CBE3. Use organic travel drawings, whitespace and restrained motion. Consider Patrick Hand SC and Patrick Hand with readable controls. Avoid dashboard grids of cards, glass and gradients. Follow the supplied concept on a warm off-white canvas. Place a cream handwritten Remi wordmark on a diagonal blue corner. Set “Find your” in blue over “memories.” in vermilion with a playful, heavy handwritten face. Place the cream “Upload your selfie” label on a blue button below. On the right, layer a blue peak with a cream snowcap, a lavender foothill and a mustard sun over a winding dashed trail. Stack the illustration below the action on phones. The black frame and palette strip are presentation aids only.
 
 ## Limits
 

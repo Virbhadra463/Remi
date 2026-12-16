@@ -15,7 +15,7 @@
     "status": "passed",
     "evidence": [
       "Windows init.ps1 completed locked uv sync and npm ci. Ruff, mypy, ESLint, tsc and production build passed.",
-      "Two pytest tests passed. Live Next page reported API unavailable, then API connected with HTTP 200 from FastAPI."
+      "Two pytest tests passed. Live Remi page reported API unavailable, then API connected with HTTP 200 from FastAPI."
     ],
     "testedAt": "2026-12-16T10:54:24.239Z"
   },
@@ -85,7 +85,7 @@
     ],
     "acceptanceCriteria": [
       "Upload selfie or record short video with permission and retry paths",
-      "Responsive lazy results work on phone and desktop"
+      "Responsive lazy results work on phone and desktop and follow the Remi design in docs/PRODUCT.md"
     ],
     "verificationCommands": [
       "npm run verify",
@@ -142,7 +142,7 @@
     ],
     "acceptanceCriteria": [
       "Anonymous and cross-user access denied on all private routes",
-      "Verify HTTPS, persistent restart, deletion and complete friend journey"
+      "Verify HTTPS, deletion and complete friend journey on Vercel Hobby and Render Free within zero budget. Test index recovery after sleep and redeploy without restoring deleted references."
     ],
     "verificationCommands": [
       "npm run verify",
