@@ -19,6 +19,7 @@ from api.check_drive import ROOT, connect
 from api.drive import DriveError
 from api.index_store import IndexStateError, pending, retryable, writer
 from api.indexing import Progress, run
+from api.thumbnail_store import Store, identity
 from api.vision import OpenCVFaces
 
 DB = ROOT / "data" / "remi.sqlite3"
@@ -236,9 +237,24 @@ class Organizer:
         self, resume: bool, limit: int | None, retry: bool, connections: int
     ) -> None:
         try:
-            engine = OpenCVFaces()
+            engine = OpenCVFaces(thumbnails=True)
+            store = Store(DB)
             with ExitStack() as sessions:
                 drive = connect()
+
+                def cache_photo(file_id: str, checksum: str) -> None:
+                    if engine.thumbnail is None:
+                        return
+                    try:
+                        if not store.path.exists():
+                            store.initialize()
+                        store.put(
+                            identity(drive.root, file_id, checksum), engine.thumbnail
+                        )
+                    except (sqlite3.Error, OSError):
+                        # Thumbnails are rebuildable. Keep the committed index intact.
+                        pass
+
                 sessions.enter_context(drive.session)
                 adaptive = connections == MAX_READERS
                 signal = Event() if adaptive else None
@@ -262,6 +278,7 @@ class Organizer:
                     extra_readers=extra,
                     adaptive=adaptive,
                     retry_signal=signal,
+                    on_saved=cache_photo,
                 )
         except (DriveError, IndexStateError) as exc:
             self.events.put(str(exc))

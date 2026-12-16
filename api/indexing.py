@@ -105,6 +105,7 @@ def run(
     extra_readers: Sequence[Reader] = (),
     adaptive: bool = False,
     retry_signal: Event | None = None,
+    on_saved: Callable[[str, str], None] | None = None,
 ) -> Progress:
     if not consent:
         raise IndexStateError("consent_required")
@@ -180,6 +181,9 @@ def run(
                     stats.failed += 1
                 else:
                     save(db, key, faces)
+                    checksum = checksums[key]
+                    if on_saved and checksum:
+                        on_saved(key, checksum)
                     stats.indexed += 1
                     stats.faces += len(faces)
                 if tuning:

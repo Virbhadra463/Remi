@@ -3,17 +3,21 @@
 import cv2
 import numpy as np
 from numpy.typing import NDArray
+from PIL import Image
 
 from api.decoding import decode
 from api.index_store import Face
 from api.indexing import ImageError
 from api.models import REV, paths
+from api.thumbnail_store import encode
 
 
 class OpenCVFaces:
     version = "yunet-sface-v1-" + REV
 
-    def __init__(self) -> None:
+    def __init__(self, *, thumbnails: bool = False) -> None:
+        self.thumbnails = thumbnails
+        self.thumbnail: bytes | None = None
         detector, recognizer = paths()
         cv2.setNumThreads(2)
         self.detector = cv2.FaceDetectorYN.create(
@@ -30,6 +34,7 @@ class OpenCVFaces:
         return (vector / norm).astype("<f4").tobytes()
 
     def extract(self, data: bytes) -> list[Face]:
+        self.thumbnail = None
         try:
             image = decode(data)
             h, w = image.shape[:2]
@@ -49,6 +54,12 @@ class OpenCVFaces:
                         result.append(
                             Face(box, float(row[-1]), self.embedding(image, row))
                         )
+            if self.thumbnails:
+                try:
+                    self.thumbnail = encode(Image.fromarray(image[:, :, ::-1]))
+                except (OSError, ValueError):
+                    # A preview failure must not turn successful recognition into a retry.
+                    pass
             return result
         except (ValueError, cv2.error):
             raise ImageError("inference_failed") from None

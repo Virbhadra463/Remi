@@ -9,10 +9,13 @@ from api.vision import OpenCVFaces
 
 
 def main() -> None:
-    engine = OpenCVFaces()
+    engine = OpenCVFaces(thumbnails=True)
     buf = BytesIO()
     Image.new("RGB", (513, 387), "white").save(buf, "JPEG")
     assert engine.extract(buf.getvalue()) == []
+    assert engine.thumbnail
+    with Image.open(BytesIO(engine.thumbnail)) as small:
+        assert small.format == "JPEG" and max(small.size) == 480
     landmarks = np.array(
         [0, 0, 112, 112, 38, 52, 74, 52, 56, 72, 42, 92, 71, 92, 1], dtype=np.float32
     )

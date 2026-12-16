@@ -9,6 +9,7 @@ from api import organizer
 from api.drive import Inventory, Item
 from api.index_store import writer
 from api.indexing import Progress
+from api.thumbnail_store import Store, identity
 
 
 def main() -> None:
@@ -85,6 +86,7 @@ def main() -> None:
             drive.assert_not_called()
             # Resume a synthetic batch beyond the default 50-photo start limit.
             clients = [MagicMock() for _ in range(20)]
+            clients[0].root = "root"
             drive.side_effect = clients
             items = tuple(
                 Item(id=str(i), mimeType="image/jpeg", md5Checksum="v")
@@ -103,9 +105,13 @@ def main() -> None:
             ):
                 engine.return_value.version = "model"
                 engine.return_value.extract.return_value = []
+                engine.return_value.thumbnail = b"test"
                 panel.work(*thread.call_args.kwargs["args"])
                 assert engine.return_value.extract.call_count == 120
             assert clients[0].read_photo.call_count == 120
+            assert Store(organizer.DB).existing() == {
+                identity("root", item.id, "v") for item in items
+            }
             assert all(c.retry_signal is clients[0].retry_signal for c in clients)
             assert clients[0].retry_signal is not None
             for client in clients:
