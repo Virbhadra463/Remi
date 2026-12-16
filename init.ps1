@@ -6,7 +6,7 @@ try {
     if ($LASTEXITCODE) { throw 'uv sync failed' }
     npm.cmd ci --no-audit --no-fund
     if ($LASTEXITCODE) { throw 'npm ci failed' }
-    npm.cmd run verify
+    & .\make.cmd check
     if ($LASTEXITCODE) { throw 'Verification failed' }
 } finally {
     Pop-Location

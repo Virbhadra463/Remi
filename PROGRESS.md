@@ -4,6 +4,10 @@
 
 Open Remi-Gallery.cmd, submit a fresh consented selfie and inspect the highlighted person in Matches. Verify a group photo and review the remaining F02 evidence below before signing off F02 through F05. Keep indexing manual.
 
+## Session workflow
+
+Follow the clock-in and clock-out sections in AGENTS.md. Initialization and final checks use the same verification suite through `make check` or `.\make.cmd check` in PowerShell. Save each completed unit with a commit explaining the change and its purpose.
+
 ## F05 review
 
 - Windows initialization passed with 34 tests, lint, type checks, production build and HTTP smoke. Chrome passed synthetic review, mobile and desktop layout, simulated camera and deletion checks.
@@ -44,3 +48,7 @@ The owner saw one candidate in the desktop selfie check. Correctness remains unc
 - npm run verify passed including 32 tests, lint, type checking, production build and HTTP startup. Chrome with simulated camera and album passed desktop/mobile interaction tests. Reviewed narrow and wide home screens. The browser runner completed with clean shutdown on retry.
 - Live organizer session listed 50 opaque keys. One thumbnail and enlarged Drive preview loaded. Missing credentials were denied. Missing consent, blank JPEG and deletion tested through the real web proxy.
 - No physical camera or real selfie used by the agent. No deployment or publication.
+
+## Harness verification
+
+Windows init.ps1 ran the new check command successfully, including 34 tests, lint, type checks, build and HTTP smoke. Git Bash validated init.sh syntax. The Unix Make target was not executed on this Windows PC.
