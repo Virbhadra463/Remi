@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCOPE = "https://www.googleapis.com/auth/drive.readonly"
 
 
-def connect() -> Drive:
+def drive_config() -> tuple[str, Path]:
     config = {**dotenv_values(ROOT / ".env.local", interpolate=False), **os.environ}
     folder = config.get("GOOGLE_DRIVE_FOLDER_ID") or ""
     if not re.fullmatch(r"[A-Za-z0-9_-]+", folder):
@@ -24,6 +24,11 @@ def connect() -> Drive:
     key = ROOT / (config.get("GOOGLE_APPLICATION_CREDENTIALS") or "secrets/drive.json")
     if not key.is_file():
         raise DriveError("credentials_missing")
+    return folder, key
+
+
+def connect() -> Drive:
+    folder, key = drive_config()
     try:
         info = json.loads(key.read_text(encoding="utf-8-sig"))
         if (

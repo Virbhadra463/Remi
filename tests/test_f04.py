@@ -1,5 +1,6 @@
 from io import BytesIO
 from pathlib import Path
+from queue import LifoQueue
 from unittest.mock import Mock
 
 import pytest
@@ -10,6 +11,53 @@ from api import gallery, search_routes
 from api.drive import FOLDER, Drive, DriveError
 from api.index_store import writer
 from api.main import app
+
+
+def test_thumbnail_budget() -> None:
+    cache = gallery.Thumbnails(5)
+    a, b, c = (("trip", name, "v1") for name in "abc")
+    cache.put(a, b"aa")
+    cache.put(b, b"bb")
+    assert cache.get(a) == b"aa"
+    cache.put(c, b"cc")
+    assert cache.get(b) is None and cache.size == 4
+    cache.put(a, b"x")
+    assert cache.size == 3
+    cache.put(b, b"oversize")
+    assert cache.get(b) is None and cache.size == 3
+
+
+def test_cached_preview_requires_live_access(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "credentials"
+    path.touch()
+    drive = Mock(root="root")
+    drive.indexed_photo.side_effect = [
+        None,
+        "url",
+        "url",
+        "new",
+        DriveError("outside_folder"),
+    ]
+    connection = Mock(return_value=drive)
+    small = Mock(side_effect=[b"old", b"updated"])
+    monkeypatch.setattr(gallery, "drive_config", lambda: ("root", path))
+    monkeypatch.setattr(gallery, "connect", connection)
+    monkeypatch.setattr(gallery, "clients", LifoQueue())
+    monkeypatch.setattr(gallery, "thumbnails", gallery.Thumbnails())
+    monkeypatch.setattr(gallery, "small_preview", small)
+    assert gallery.preview("id", "v1", False, prefetch=True) == b""
+    assert gallery.preview("id", "v1", False) == b"old"
+    assert gallery.preview("id", "v1", False) == b"old"
+    assert gallery.preview("id", "v2", False) == b"updated"
+    with pytest.raises(DriveError, match="outside_folder"):
+        gallery.preview("id", "v2", False)
+    connection.assert_called_once()
+    assert drive.indexed_photo.call_count == 5
+    assert small.call_count == 2
+    drive.read_photo.assert_not_called()
+    drive.session.close.assert_called_once()
 
 
 def test_local_gallery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

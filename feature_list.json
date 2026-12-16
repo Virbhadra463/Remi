@@ -145,6 +145,20 @@
     "testedAt": "2026-12-16T11:56:20.879809+00:00"
   },
   {
+    "id": "F04-thumbnails",
+    "phase": 3,
+    "title": "Faster private gallery thumbnails",
+    "dependencies": ["F01"],
+    "acceptanceCriteria": [
+      "Reduce gallery wait time with bounded in-memory previews and connection reuse. Retain live access and revision checks, original downloads and lazy loading.",
+      "Verify live timings, invalidation and browser behavior without indexing or storing personal images on disk."
+    ],
+    "verificationCommands": ["npm run verify", "uv run --locked pytest tests/test_f04.py", "uv run --locked python -m scripts.check_gallery"],
+    "status": "in_progress",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
     "id": "F04",
     "phase": 3,
     "title": "Gallery",

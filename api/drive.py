@@ -145,6 +145,10 @@ class Drive:
     def indexed_photo(self, file_id: str, checksum: str) -> str | None:
         return self.authorize_photo(file_id, checksum).thumbnailLink
 
+    def release_photo(self, file_id: str) -> None:
+        """Drop temporary media authorization before reusing a gallery session."""
+        self._photos.pop(file_id, None)
+
     def authorize_photo(self, file_id: str, checksum: str) -> Item:
         """Authorize an indexed file against its live ancestry and revision."""
 

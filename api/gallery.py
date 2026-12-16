@@ -4,9 +4,14 @@ import hashlib
 import hmac
 import os
 import sqlite3
-from contextlib import closing
+from collections import OrderedDict
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
+from dataclasses import dataclass
 from io import BytesIO
-from threading import BoundedSemaphore
+from pathlib import Path
+from queue import Empty, LifoQueue
+from threading import BoundedSemaphore, Lock
 from urllib.parse import urlsplit
 
 import requests
@@ -14,14 +19,81 @@ from fastapi import APIRouter, HTTPException, Response
 from google.auth.exceptions import GoogleAuthError
 from PIL import Image
 
-from api.check_drive import connect
+from api.check_drive import connect, drive_config
 from api.decoding import decode
-from api.drive import DriveError
+from api.drive import Drive, DriveError
 from api.indexing import ImageError
 from api.search_routes import Owner, service
 
 router = APIRouter(prefix="/api/photos")
 slots = BoundedSemaphore(3)
+THUMB_WORKERS = 6
+thumb_slots = BoundedSemaphore(THUMB_WORKERS)
+CacheKey = tuple[str, str, str]
+
+
+class Thumbnails:
+    def __init__(self, budget: int = 32 * 1024**2) -> None:
+        self.budget = budget
+        self.size = 0
+        self.items: OrderedDict[CacheKey, bytes] = OrderedDict()
+        self.lock = Lock()
+
+    def get(self, key: CacheKey) -> bytes | None:
+        with self.lock:
+            data = self.items.get(key)
+            if data is not None:
+                self.items.move_to_end(key)
+            return data
+
+    def put(self, key: CacheKey, data: bytes) -> None:
+        if len(data) > self.budget:
+            return
+        with self.lock:
+            self.size -= len(self.items.pop(key, b""))
+            self.items[key] = data
+            self.size += len(data)
+            while self.size > self.budget:
+                self.size -= len(self.items.popitem(last=False)[1])
+
+
+@dataclass
+class PreviewClient:
+    config: tuple[str, Path, int, int]
+    drive: Drive
+    media: requests.Session
+
+    def close(self) -> None:
+        self.drive.session.close()
+        self.media.close()
+
+
+clients: LifoQueue[PreviewClient] = LifoQueue(THUMB_WORKERS)
+thumbnails = Thumbnails()
+
+
+@contextmanager
+def borrow(file_id: str) -> Iterator[PreviewClient]:
+    root, path = drive_config()
+    stat = path.stat()
+    config = (root, path, stat.st_mtime_ns, stat.st_size)
+    try:
+        client = clients.get_nowait()
+    except Empty:
+        client = None
+    if client is None or client.config != config:
+        if client:
+            client.close()
+        client = PreviewClient(config, connect(), requests.Session())
+    try:
+        yield client
+    except BaseException:
+        client.close()
+        raise
+    else:
+        client.drive.release_photo(file_id)
+        client.media.cookies.clear()
+        clients.put_nowait(client)
 
 
 def catalog(user: bytes) -> dict[str, tuple[str, str]]:
@@ -42,7 +114,7 @@ def catalog(user: bytes) -> dict[str, tuple[str, str]]:
         raise HTTPException(503, "index_unavailable") from None
 
 
-def small_preview(url: str) -> bytes | None:
+def small_preview(url: str, media: requests.Session) -> bytes | None:
     # Drive's time-limited thumbnail URL stays server-side. Never send credentials.
     parsed = urlsplit(url)
     if parsed.scheme != "https" or not (parsed.hostname or "").endswith(
@@ -50,9 +122,7 @@ def small_preview(url: str) -> bytes | None:
     ):
         return None
     try:
-        with requests.get(
-            url, timeout=(4, 10), stream=True, allow_redirects=False
-        ) as res:
+        with media.get(url, timeout=(4, 10), stream=True, allow_redirects=False) as res:
             if res.status_code == 200 and res.headers.get(
                 "Content-Type", ""
             ).startswith("image/"):
@@ -70,21 +140,39 @@ def small_preview(url: str) -> bytes | None:
     return None
 
 
-def preview(file_id: str, checksum: str, large: bool) -> bytes:
-    drive = connect()
-    with drive.session:
-        url = drive.indexed_photo(file_id, checksum)
-        if url and not large:
-            data = small_preview(url)
-            if data:
-                return data
-        rgb = decode(drive.read_photo(file_id))[:, :, ::-1]
-        image = Image.fromarray(rgb)
-        if not large:
-            image.thumbnail((480, 480))
-        out = BytesIO()
-        image.save(out, "JPEG", quality=88)
-        return out.getvalue()
+def render(drive: Drive, file_id: str, large: bool) -> bytes:
+    rgb = decode(drive.read_photo(file_id))[:, :, ::-1]
+    image = Image.fromarray(rgb)
+    if not large:
+        image.thumbnail((480, 480))
+    out = BytesIO()
+    image.save(out, "JPEG", quality=88)
+    return out.getvalue()
+
+
+def preview(
+    file_id: str, checksum: str, large: bool, *, prefetch: bool = False
+) -> bytes:
+    if large:
+        drive = connect()
+        with drive.session:
+            drive.indexed_photo(file_id, checksum)
+            return render(drive, file_id, True)
+    with thumb_slots, borrow(file_id) as client:
+        # Recheck access, ancestry and revision even when we already have the pixels.
+        url = client.drive.indexed_photo(file_id, checksum)
+        key = (client.drive.root, file_id, checksum)
+        cached = thumbnails.get(key)
+        if cached is not None:
+            return cached
+        data = small_preview(url, client.media) if url else None
+        if not data and prefetch:
+            return b""
+        if not data:
+            with slots:
+                data = render(client.drive, file_id, False)
+        thumbnails.put(key, data)
+        return data
 
 
 @router.get("")
@@ -94,13 +182,24 @@ def photos(user: Owner, response: Response) -> list[str]:
 
 
 @router.get("/{key}")
-def photo(key: str, user: Owner, large: bool = False) -> Response:
+def photo(
+    key: str, user: Owner, large: bool = False, prefetch: bool = False
+) -> Response:
     row = catalog(user).get(key)
     if not row:
         raise HTTPException(404, "not_indexed")
     try:
-        with slots:
-            content = preview(*row, large)
+        if prefetch:
+            content = preview(*row, False, prefetch=True)
+            if not content:
+                return Response(
+                    status_code=204, headers={"Cache-Control": "private, no-store"}
+                )
+        elif large:
+            with slots:
+                content = preview(*row, True)
+        else:
+            content = preview(*row, False)
         with Image.open(BytesIO(content)) as image:
             mime = Image.MIME[image.format or "JPEG"]
     except (DriveError, ImageError, GoogleAuthError, OSError, ValueError):
