@@ -3,6 +3,9 @@
 import os
 import sqlite3
 import tkinter as tk
+from contextlib import ExitStack
+from functools import partial
+from math import ceil
 from queue import Empty, Queue
 from threading import Event, Thread
 from tkinter import ttk
@@ -23,6 +26,19 @@ BLUE = "#4056A1"
 INK = "#242746"
 
 
+def remaining(event: Progress) -> str:
+    done = event.indexed + event.failed
+    if event.state != "processing" or done >= event.scheduled:
+        return ""
+    if done < 5:
+        return "Estimating time remaining…"
+    minutes = ceil(event.seconds * (event.scheduled - done) / done / 60)
+    hours, minutes = divmod(minutes, 60)
+    return (
+        f"About {hours} h {minutes} min left" if hours else f"About {minutes} min left"
+    )
+
+
 class Organizer:
     def __init__(self, window: tk.Tk):
         self.window = window
@@ -36,6 +52,8 @@ class Organizer:
         self.status = tk.StringVar(window)
         self.stats = tk.StringVar(window)
         self.resources = tk.StringVar(window)
+        self.eta = tk.StringVar(window)
+        self.connections = tk.IntVar(window, value=2)
         self.process = psutil.Process()
         self.peak = 0
         tk.Label(
@@ -61,10 +79,33 @@ class Organizer:
         ).pack(anchor="w")
         self.bar = ttk.Progressbar(window, length=510)
         self.bar.pack(fill="x", pady=10)
-        for text in (self.stats, self.resources):
+        for text in (self.stats, self.resources, self.eta):
             tk.Label(
                 window, textvariable=text, bg=PAPER, fg=INK, font=("Segoe UI", 10)
             ).pack(anchor="w")
+        speeds = tk.Frame(window, bg=PAPER)
+        speeds.pack(anchor="w", pady=(10, 0))
+        tk.Label(
+            speeds,
+            text="Drive downloads",
+            bg=PAPER,
+            fg=BLUE,
+            font=("Segoe UI", 10, "bold"),
+        ).pack(side="left", padx=(0, 8))
+        self.modes: list[tk.Radiobutton] = []
+        for label, count in (("Eco", 1), ("Balanced", 2), ("Turbo", 4)):
+            mode = tk.Radiobutton(
+                speeds,
+                text=f"{label} ({count})",
+                variable=self.connections,
+                value=count,
+                bg=PAPER,
+                fg=INK,
+                activebackground=PAPER,
+                font=("Segoe UI", 10),
+            )
+            mode.pack(side="left", padx=4)
+            self.modes.append(mode)
         self.check = tk.Checkbutton(
             window,
             text="Everyone pictured has agreed to face indexing on this PC.",
@@ -151,6 +192,8 @@ class Organizer:
             self.resources.set("Default batch   /   50 photos   /   2 OpenCV threads")
 
     def controls(self) -> None:
+        for mode in self.modes:
+            mode.configure(state="disabled" if self.busy else "normal")
         enabled = self.consent.get() and not self.busy
         self.start.configure(state="normal" if enabled else "disabled")
         self.retry.configure(state="normal" if enabled and self.failed else "disabled")
@@ -168,20 +211,34 @@ class Organizer:
         self.status.set("Loading verified models…")
         self.stats.set("")
         self.resources.set("")
+        self.eta.set("")
         self.check.configure(state="disabled")
         self.controls()
         self.full.configure(state="disabled")
         Thread(
             target=self.work,
-            args=(self.resume, None if self.expand.get() else 50, retry),
+            args=(
+                self.resume,
+                None if self.expand.get() else 50,
+                retry,
+                self.connections.get(),
+            ),
             daemon=False,
         ).start()
 
-    def work(self, resume: bool, limit: int | None, retry: bool) -> None:
+    def work(
+        self, resume: bool, limit: int | None, retry: bool, connections: int
+    ) -> None:
         try:
             engine = OpenCVFaces()
-            drive = connect()
-            with drive.session:
+            with ExitStack() as sessions:
+                drive = connect()
+                sessions.enter_context(drive.session)
+                extra = []
+                for _ in range(connections - 1):
+                    reader = connect()
+                    sessions.enter_context(reader.session)
+                    extra.append(partial(drive.read_photo, transport=reader))
                 run(
                     DB,
                     drive,
@@ -192,6 +249,7 @@ class Organizer:
                     limit=limit,
                     pause=self.pause,
                     report=self.events.put,
+                    extra_readers=extra,
                 )
         except (DriveError, IndexStateError) as exc:
             self.events.put(str(exc))
@@ -233,8 +291,10 @@ class Organizer:
                 self.refresh()
                 self.controls()
             elif isinstance(event, str):
+                self.eta.set("")
                 self.stats.set("Stopped  /  " + event)
             else:
+                self.eta.set(remaining(event))
                 done = event.indexed + event.failed
                 self.bar["value"] = 100 * done / max(1, event.scheduled)
                 self.status.set(
