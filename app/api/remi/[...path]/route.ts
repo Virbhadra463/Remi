@@ -38,7 +38,10 @@ async function relay(
       duplex: "half",
       cache: "no-store",
       redirect: "error",
-      signal: route === "download" ? req.signal : AbortSignal.timeout(90000),
+      signal:
+        route === "download"
+          ? req.signal
+          : AbortSignal.any([req.signal, AbortSignal.timeout(90000)]),
     };
     const res = await fetch(origin + "/api/" + route + suffix, options);
     return new Response(res.body, {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   Clock3,
@@ -9,7 +9,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { api, type Match } from "../service";
-import { Photo } from "./Photo";
+import { Photo, ReviewImage } from "./Photo";
+import { LOOKAHEAD, useReviewPreview } from "../reviewPreviews";
 import { Original, Pick } from "./Downloads";
 import { Button } from "./Button";
 
@@ -36,26 +37,28 @@ const groups = [
 
 function ReviewDialog({
   hit,
+  order,
   close,
   answer,
   busy,
   error,
 }: {
   hit: Match;
+  order: string[];
   close: () => void;
   answer: (vote: Answer) => void;
   busy: boolean;
   error: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [loaded, setLoaded] = useState("");
+  const { image, retry } = useReviewPreview(order);
   useEffect(() => {
     const el = ref.current!;
     el.showModal();
     return () => el.close();
   }, []);
   const confirmed = hit.kind === "confirmed";
-  const ready = loaded === hit.photo_key;
+  const ready = Boolean(image);
   return (
     <dialog
       ref={ref}
@@ -75,14 +78,7 @@ function ReviewDialog({
         <X />
       </button>
       <Original key={"save-" + hit.photo_key} id={hit.photo_key} />
-      <Photo
-        key={hit.photo_key}
-        id={hit.photo_key}
-        alt="Trip photo for review"
-        large
-        box={hit.box}
-        onReady={() => setLoaded(hit.photo_key)}
-      />
+      <ReviewImage key={hit.photo_key} hit={hit} image={image} retry={retry} />
       <section className="answerPanel">
         <div aria-live="polite">
           <h2 id="question">
@@ -141,6 +137,18 @@ export function ReviewBoard({ hits, update }: Props) {
   const [history, remember] = useState<string[]>([]);
   const [limit, expand] = useState(24);
   const hit = hits.find((h) => h.review_key === selected);
+  const order = useMemo(() => {
+    if (!hit) return [];
+    const ids = new Set([hit.photo_key]);
+    if (hit.kind !== "confirmed") {
+      for (const m of hits) {
+        if (m.kind === hit.kind && !skipped.includes(m.review_key))
+          ids.add(m.photo_key);
+        if (ids.size === LOOKAHEAD + 1) break;
+      }
+    }
+    return [...ids];
+  }, [hit, hits, skipped]);
   const waiting = hits.filter(
     (h) => h.kind !== "confirmed" && !skipped.includes(h.review_key),
   );
@@ -295,6 +303,7 @@ export function ReviewBoard({ hits, update }: Props) {
       {hit && (
         <ReviewDialog
           hit={hit}
+          order={order}
           close={() => select(undefined)}
           busy={busy}
           answer={act}

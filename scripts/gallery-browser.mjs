@@ -248,9 +248,90 @@ try {
   await page.getByRole("checkbox").check();
   await button("Find my photos").click();
   await expect(page.locator("article")).toHaveCount(1);
+  // Hold the foreground image open while the next twelve load. Exercise the
+  // real dialog and request queue without a private album or physical camera.
+  const series = keys.slice(0, 16).map((photo_key, i) => ({
+    ...candidate,
+    photo_key,
+    review_key: "test" + i,
+  }));
+  const largeRequests = [];
+  let unblock;
+  const held = new Promise((resolve) => {
+    unblock = resolve;
+  });
+  let active = 0;
+  let peak = 0;
+  await page.route("**/api/remi/search", (route) =>
+    route.fulfill({ json: series }),
+  );
+  await page.route("**/api/remi/search/review", (route) => {
+    const { answer, review_key } = route.request().postDataJSON();
+    if (answer === "skip" && review_key === "test0")
+      return route.fulfill({ json: series });
+    assert.equal(review_key, "test1");
+    assert.equal(answer, "no");
+    return route.fulfill({ json: [series[15], series[2]] });
+  });
+  await page.route("**/api/remi/photos/*?large=true", async (route) => {
+    const index = keys.indexOf(
+      new URL(route.request().url()).pathname.split("/").at(-1),
+    );
+    largeRequests.push(index);
+    peak = Math.max(++active, peak);
+    if (index === 0) await held;
+    active--;
+    if (index === 15 && largeRequests.filter((n) => n === 15).length === 1)
+      return route.fulfill({
+        status: 502,
+        json: { detail: "preview_unavailable" },
+      });
+    return route.fulfill({ contentType: "image/svg+xml", body: mockPhoto });
+  });
+  await page.reload();
+  await button("Matches").click();
+  await expect(page.locator("article img").first()).toBeVisible();
+  await button("Review photos").click();
+  await expect(page.getByAltText("Preparing photo for review")).toBeVisible();
+  await expect(button("Yes")).toBeDisabled();
+  await expect(page.locator(".faceMark")).toHaveCount(0);
+  await expect.poll(() => largeRequests.length).toBe(13);
+  assert.deepEqual(
+    [...largeRequests].sort((a, b) => a - b),
+    Array.from({ length: 13 }, (_, i) => i),
+  );
+  assert(peak > 1 && peak <= 3);
+  unblock();
+  await expect(button("Yes")).toBeEnabled();
+  await button("Skip").click();
+  await expect.poll(() => largeRequests.includes(13)).toBe(true);
+  await expect(button("Yes")).toBeEnabled();
+  assert.equal(largeRequests.filter((n) => n === 1).length, 1);
+  await button("No").click();
+  await expect(button("Retry preview")).toBeVisible();
+  await expect(button("Yes")).toBeDisabled();
+  await button("Retry preview").click();
+  await expect(button("Yes")).toBeEnabled();
+  const previewUrl = await page
+    .getByAltText("Trip photo for review")
+    .getAttribute("src");
+  await button("Close review").click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async (url) =>
+          fetch(url).then(
+            () => true,
+            () => false,
+          ),
+        previewUrl,
+      ),
+    )
+    .toBe(false);
+  assert(!largeRequests.includes(14));
   assert.deepEqual(errors, []);
   console.log(
-    "PASS responsive home, lazy gallery, viewer, 50 previews, file consent, deletion, simulated camera recording and frame submission",
+    "PASS responsive gallery, camera, consent, review geometry, 12-photo preload, reranking, retry and cleanup",
   );
 } finally {
   await browser.close();
