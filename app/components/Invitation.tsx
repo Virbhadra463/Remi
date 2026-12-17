@@ -53,9 +53,7 @@ export function Invitation({ origin }: { origin: string }) {
       script.onerror = () => fail("Google sign-in couldn’t load.");
       script.onload = () => {
         if (!button.current || controller.signal.aborted) return;
-        const identity = (
-          window as Window & { google: { accounts: { id: Identity } } }
-        ).google.accounts.id;
+        const identity = window.google.accounts.id;
         identity.initialize({
           client_id: client,
           nonce,
