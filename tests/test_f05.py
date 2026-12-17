@@ -44,6 +44,38 @@ def index(tmp_path: Path) -> Path:
     return path
 
 
+def test_bulk_confirmation_is_reversible(index: Path) -> None:
+    with writer(index) as db, db:
+        for i in range(261):
+            photo = str(i)
+            db.execute("INSERT INTO photos VALUES(?,?,?)", (photo, "checksum", "test"))
+            db.execute(
+                "INSERT INTO faces VALUES(?,?,?,?,?,?,?)",
+                (photo, 0, 0, 1, 1, 0.99, vector(0.5)),
+            )
+    state = Review(vector(1))
+
+    def results() -> dict[str, str]:
+        return {m.photo: m.kind for m in rank(index, "test", state.reference, state)}
+
+    initial = results()
+    assert list(initial.values()).count("match") == 263
+    state.history.append((rank(index, "test", state.reference, state)[0], True))
+    promoted = results()
+    assert promoted["group"] == "confirmed"
+    assert list(promoted.values()).count("auto") == 262
+    assert promoted["uncertain"] == "match"
+    correction = next(
+        m for m in rank(index, "test", state.reference, state) if m.kind == "auto"
+    )
+    state.history.append((correction, False))
+    assert "auto" not in results().values()
+    state.history.pop()
+    assert results() == promoted
+    state.history.clear()
+    assert results() == initial
+
+
 def test_reweight_specific_face(index: Path) -> None:
     state = Review(vector(1))
 

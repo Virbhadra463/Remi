@@ -129,11 +129,19 @@ def rank(
         )
         while rows := cursor.fetchmany(512):
             vectors = np.stack([unit(r[5]) for r in rows])
-            scores = vectors @ target
-            scores += 0.32 * _support(vectors, positives) - 0.38 * _support(
-                vectors, negatives
+            raw = vectors @ target
+            positive = _support(vectors, positives)
+            negative = _support(vectors, negatives)
+            scores = raw + 0.32 * positive - 0.38 * negative
+            # Stronger agreement with a manual Yes lowers the selfie threshold,
+            # but never below Likely. Derived results never vote for other faces.
+            automatic = (
+                (raw >= MIN_SIMILARITY)
+                & (positive >= 0.14)
+                & (positive >= negative + 0.07)
+                & (scores >= 0.52)
             )
-            for row, score in zip(rows, scores, strict=True):
+            for row, score, promote in zip(rows, scores, automatic, strict=True):
                 photo = row[0]
                 current = best.get(photo)
                 if score < (0.26 if review else MIN_SIMILARITY) or (
@@ -144,6 +152,8 @@ def rank(
                 if key in decisions:
                     continue
                 kind = "match" if score >= MIN_SIMILARITY else "possible"
+                if promote:
+                    kind = "auto"
                 best[photo] = Match(
                     photo,
                     min(1.0, float(score)),
