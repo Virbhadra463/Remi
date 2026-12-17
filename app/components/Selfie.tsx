@@ -61,7 +61,11 @@ export function Selfie({
       }
       stream.current = media;
       video.current.srcObject = media;
-      const r = new MediaRecorder(media);
+      await video.current.play();
+      const mimeType = "video/webm;codecs=vp8";
+      const r = MediaRecorder.isTypeSupported(mimeType)
+        ? new MediaRecorder(media, { mimeType })
+        : new MediaRecorder(media);
       const chunks: Blob[] = [];
       r.ondataavailable = (e) => {
         if (e.data.size) chunks.push(e.data);
@@ -76,7 +80,11 @@ export function Selfie({
         }
         if (video.current) video.current.srcObject = null;
         setReady(false);
-        setFile(new Blob(chunks, { type: r.mimeType || "video/webm" }));
+        setFile(
+          new Blob(chunks, {
+            type: chunks[0].type || r.mimeType || "video/webm",
+          }),
+        );
         setCam(false);
       };
       r.start();
