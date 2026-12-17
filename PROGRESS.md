@@ -2,11 +2,15 @@
 
 ## Next Steps
 
-Finish Google Web client setup for the production origin and test the real invited journey in [hosted release checks](docs/HOSTING.md). Keep F07 blocked until live sign-in, deletion, sleep recovery, redeploy and earlier user acceptance checks pass.
+Add the organizer's approved emails in Render when supplied, then verify an invited friend's sign-in and follow the [hosted release checks](docs/HOSTING.md).
+
+## Invite-only Google sign-in
+
+The organizer reported successful Google sign-in. After a brief period of open registration, the organizer requested approved emails only. REMI_OPEN_REGISTRATION is set to false on Render. Tests covered both modes, session isolation, anonymous denial and the mobile sign-in flow. The pre-existing local init.ps1 typo remains unchanged and baseline checks completed despite the first-line warning.
 
 ## Hosted preview
 
-Vercel serves the invitation screen and built the connected main branch. Render Free serves locked health only until Google client setup. The encrypted index was manually published and verified. Two local runs of the hosted startup restored 2,498 records from Turso with no saved references. With simulated Google verification, a live Drive preview and original succeeded and an old session was denied after restart. Synthetic access tests cover cross-account keys, consent, logout and deletion. The mobile browser test covered invitation rejection, sign-in and sign-out using mocked identity and API responses.
+Vercel builds the connected main branch. Render Free runs the API with Google sign-in. The encrypted index was manually published and verified. Two local runs of the hosted startup restored 2,498 records from Turso with no saved references. With simulated Google verification, a live Drive preview and original succeeded and an old session was denied after restart. Synthetic access tests cover cross-account keys, consent, logout and deletion.
 
 The organizer chose to keep the original Drive folder available to anyone with its link. No Drive sharing settings changed. Initialization reported the existing local init.ps1 first-line error and continued through 47 baseline tests. The hosted entry point remains separate from local launchers.
 

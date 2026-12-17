@@ -305,9 +305,9 @@
     "dependencies": ["F07-access"],
     "acceptanceCriteria": ["Accept verified Google accounts without an invitation only when enabled. Preserve anonymous denial, isolated sessions and invite-only fallback."],
     "verificationCommands": ["uv run --locked pytest tests/test_f07.py", "npm run verify"],
-    "status": "in_progress",
-    "evidence": [],
-    "testedAt": null
+    "status": "passed",
+    "evidence": ["Tests with mocked Google identities exercised both modes, anonymous denial and session separation. Mobile sign-in checked both messages, rejection, login and logout."],
+    "testedAt": "2026-12-17T12:27:00+05:30"
   },
   {
     "id": "F07",
@@ -326,7 +326,7 @@
       "uv run pytest tests/test_f07.py"
     ],
     "status": "blocked",
-    "evidence": ["Vercel production landing page and locked Render API verified over HTTPS. Google client setup, live friend verification, sleep recovery and earlier acceptance checks remain open."],
+    "evidence": ["Google sign-in confirmed by organizer. Live friend verification, sleep recovery and earlier acceptance checks remain open."],
     "testedAt": null
   }
 ]

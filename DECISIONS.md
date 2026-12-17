@@ -81,3 +81,6 @@ Limit prompts to three face confirmations or ten likely-match answers per page s
 ## 2026-12-17 · Hosted preview
 
 Use a separate hosted entry point on Render Free and call it directly from Vercel to avoid relaying originals or ZIPs through a frontend function. Use a single process, exact production origin, verified Google claims and one-hour memory-only sessions. Each approved account can browse the trip album. Per-session keys and search references remain isolated. Keep indexing local and require deliberate encrypted publication and restart for updates. Leave Drive link sharing unchanged at the owner's request. The original Drive URL bypasses Remi authentication.
+## 2026-12-17 · Open registration
+
+The owner reversed the temporary open registration decision and chose approved emails only. Keep REMI_OPEN_REGISTRATION false and maintain the list in Render, outside Git. Redeploying clears the previous sessions. Open access requires an explicit future request.
