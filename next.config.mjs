@@ -2,5 +2,9 @@
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
 
 export default function config(phase) {
-  return { distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next" : ".remi-build" };
+  return {
+    distDir: process.env.VERCEL || phase === PHASE_DEVELOPMENT_SERVER
+      ? ".next"
+      : ".remi-build",
+  };
 }
