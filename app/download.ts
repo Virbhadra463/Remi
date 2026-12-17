@@ -16,19 +16,26 @@ export async function download(
   keys: string[],
   archive: boolean,
   progress: (text: string) => void,
+  videoName?: string,
 ) {
   const picker = (window as Window & { showSaveFilePicker?: Picker })
     .showSaveFilePicker;
   const file =
-    archive && picker
-      ? await picker.call(window, { suggestedName: "Remi.zip" })
+    (archive || videoName) && picker
+      ? await picker.call(window, {
+          suggestedName: archive ? "Remi.zip" : videoName!,
+        })
       : null;
-  const response = await api("download", {
+  const response = await api(videoName ? "videos/download" : "download", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ keys, archive }),
   });
   if (!archive) {
+    if (file && response.body) {
+      await response.body.pipeTo(await file.createWritable());
+      return "Original saved.";
+    }
     const name = response.headers
       .get("content-disposition")
       ?.split("UTF-8''")[1];

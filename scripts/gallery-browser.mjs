@@ -55,6 +55,16 @@ try {
   await page.route("**/api/remi/**", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
+    if (url.pathname.endsWith("/videos"))
+      return route.fulfill({
+        json: ["Trip.MOV", "Trail.MP4", "Trail.LRF"].map((name, i) => ({
+          name,
+          key: keys[i],
+          duration: 65000,
+          size: 50000000,
+          mime: "video/mp4",
+        })),
+      });
     if (url.pathname.includes("/photos/")) {
       const id = url.pathname.split("/").at(-1);
       if (url.searchParams.has("prefetch")) {
@@ -378,7 +388,9 @@ try {
     assert.equal(route.request().postDataJSON().answer, "yes");
     yesCount++;
     return route.fulfill({
-      json: series.map((m, i) => i < yesCount ? { ...m, kind: "confirmed" } : m),
+      json: series.map((m, i) =>
+        i < yesCount ? { ...m, kind: "confirmed" } : m,
+      ),
     });
   });
   await page.reload();
@@ -391,6 +403,40 @@ try {
   await expect(button("Close review")).toHaveCount(0);
   await expect(button("Review photos")).toHaveCount(0);
   await expect(page.getByText("3 confirmed", { exact: true })).toBeVisible();
+  for (const width of [1366, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await button("Videos").click();
+    await expect(page.locator(".clips article")).toHaveCount(3);
+    await expect(page.getByText("LRF preview", { exact: false })).toBeVisible();
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    );
+    if (process.env.REMI_SCREENSHOTS)
+      await page.screenshot({ path: "data/videos" + width + ".png" });
+  }
+  await button("Play Trip.MOV").click();
+  await expect(page.getByText(/Preview unavailable. Download/)).toBeVisible();
+  await button("Close video").click();
+  await page.getByRole("button", { name: "Download original" }).first().click();
+  await expect
+    .poll(() => saves.at(-1))
+    .toEqual({ archive: false, keys: [keys[0]] });
+  await page.getByLabel("Select Trip.MOV").check();
+  await page.getByLabel("Select Trail.MP4").check();
+  await page.getByRole("button", { name: /Download selected/ }).click();
+  await expect
+    .poll(() => saves.at(-1))
+    .toEqual({ archive: true, keys: keys.slice(0, 2) });
+  await button("Clear selection").click();
+  await button("Select all").click();
+  await expect(page.getByText(/3 selected/)).toBeVisible();
+  await button("Clear selection").click();
+  await page.getByRole("button", { name: /Download all/ }).click();
+  await expect
+    .poll(() => saves.at(-1))
+    .toEqual({ archive: true, keys: keys.slice(0, 3) });
   assert.deepEqual(errors, []);
   console.log(
     "PASS responsive gallery, camera, consent, review geometry, 12-photo preload, reranking, retry and cleanup",

@@ -8,14 +8,14 @@ const Picks = createContext<{
   toggle: (id: string) => void;
 } | null>(null);
 
-function useSave() {
+function useSave(videoName?: string) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   async function save(keys: string[], archive: boolean) {
     setBusy(true);
     setStatus("Preparing download…");
     try {
-      setStatus(await download(keys, archive, setStatus));
+      setStatus(await download(keys, archive, setStatus, videoName));
     } catch (e) {
       setStatus(
         e instanceof DOMException && e.name === "AbortError"
@@ -31,8 +31,14 @@ function useSave() {
   return { busy, status, save, clear: () => setStatus("") };
 }
 
-export function Original({ id }: { id: string }) {
-  const { busy, status, save } = useSave();
+export function Original({
+  id,
+  videoName,
+}: {
+  id: string;
+  videoName?: string;
+}) {
+  const { busy, status, save } = useSave(videoName);
   return (
     <aside className="original">
       <button disabled={busy} onClick={() => save([id], false)}>
@@ -57,16 +63,20 @@ export function Pick({ id, label }: { id: string; label: string }) {
 }
 
 export function Downloads({
+  videoSizes,
   confirmed = [],
   ids,
   children,
 }: {
   ids: string[];
+  videoSizes?: Map<string, number>;
   confirmed?: string[];
   children: ReactNode;
 }) {
   const [selected, set] = useState(new Set<string>());
-  const { busy, status, save, clear } = useSave();
+  const { busy, status, save, clear } = useSave(
+    videoSizes ? "Remi.zip" : undefined,
+  );
   const keys = ids.filter((id) => selected.has(id));
   function toggle(id: string) {
     if (!busy) clear();
@@ -80,6 +90,14 @@ export function Downloads({
         <div className="saveBar">
           <strong>
             {keys.length ? keys.length + " selected" : "Save originals"}
+            {videoSizes &&
+              " · " +
+                fileSize(
+                  (keys.length ? keys : ids).reduce(
+                    (n, id) => n + (videoSizes.get(id) ?? 0),
+                    0,
+                  ),
+                )}
           </strong>
           <button
             onClick={() => {
@@ -117,4 +135,10 @@ export function Downloads({
       {children}
     </Picks.Provider>
   );
+}
+
+export function fileSize(bytes: number) {
+  return bytes >= 1073741824
+    ? (bytes / 1073741824).toFixed(2) + " GiB"
+    : (bytes / 1048576).toFixed(1) + " MiB";
 }

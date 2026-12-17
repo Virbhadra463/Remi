@@ -521,9 +521,117 @@ article:focus-within {
     font-size: 36px;
   }
 }
-@media (max-width: 410px) {
-  nav:has(button:nth-child(3)) button:first-child {
+@media (max-width: 540px) {
+  .mast:has(nav) {
+    height: 130px;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .mast:has(nav) .brand {
+    top: 0;
+    height: 80px;
+    width: 130px;
+  }
+  nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  nav b {
     display: none;
+  }
+}
+.clips article {
+  aspect-ratio: auto;
+  min-width: 0;
+  align-self: start;
+}
+.clipFrame,
+.clipPoster {
+  position: relative;
+  background: var(--paper);
+  aspect-ratio: 16/10;
+}
+.clipPoster,
+.clipFrame button {
+  display: grid;
+  place-items: center;
+  color: var(--blue);
+}
+.clipPoster img {
+  object-fit: cover;
+}
+.clipFrame button {
+  position: absolute;
+  inset: 0;
+  background: #151a3026;
+  color: white;
+}
+.clipFrame button:hover {
+  background: #151a3040;
+}
+.clipFrame button svg {
+  filter: drop-shadow(0 1px 4px #151a30);
+}
+.clipFrame span {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  padding: 3px 6px;
+  background: #151a30de;
+  color: white;
+  font-size: 12px;
+  border-radius: 5px;
+  pointer-events: none;
+}
+.clips article strong,
+.clips article small {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  margin: 6px 4px 0;
+}
+.clips article small {
+  color: var(--blue);
+}
+.clips .original {
+  position: static;
+  max-width: none;
+  background: transparent;
+  box-shadow: none;
+  margin-top: 4px;
+}
+.clips .original button {
+  padding: 8px 4px;
+  text-align: left;
+}
+.clipDialog {
+  width: min(94vw, 1000px);
+  padding: 78px 14px 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.clipDialog video {
+  display: block;
+  width: 100%;
+  max-height: 66dvh;
+  background: var(--ink);
+  margin-bottom: 12px;
+}
+.clipDialog p {
+  padding: 60px 10px;
+}
+@media (max-width: 540px) {
+  .clips article strong,
+  .clips .original button {
+    font-size: 12px;
+  }
+  .clips .original button {
+    gap: 4px;
+  }
+  .clipFrame span {
+    font-size: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

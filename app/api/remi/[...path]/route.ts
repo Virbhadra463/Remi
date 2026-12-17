@@ -10,11 +10,14 @@ async function relay(
     process.env.VERCEL ||
     process.env.REMI_API ||
     !/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) ||
-    !/^(download|search(?:\/(?:review|nearby))?|photos(?:\/[a-f0-9]{64})?)$/.test(
+    !/^(download|videos\/download|search(?:\/(?:review|nearby))?|(?:photos|videos)(?:\/[a-f0-9]{64})?)$/.test(
       route,
     ) ||
     (route.startsWith("photos") && req.method !== "GET") ||
-    ((route === "download" || route.startsWith("search/")) &&
+    (route.startsWith("videos") &&
+      route !== "videos/download" &&
+      req.method !== "GET") ||
+    ((route.endsWith("download") || route.startsWith("search/")) &&
       req.method !== "POST")
   )
     return new Response(null, { status: 404 });
@@ -40,16 +43,15 @@ async function relay(
       duplex: "half",
       cache: "no-store",
       redirect: "error",
-      signal:
-        route === "download"
-          ? req.signal
-          : AbortSignal.any([req.signal, AbortSignal.timeout(90000)]),
+      signal: route.endsWith("download")
+        ? req.signal
+        : AbortSignal.any([req.signal, AbortSignal.timeout(90000)]),
     };
     const res = await fetch(origin + "/api/" + route + suffix, options);
     return new Response(res.body, {
       status: res.status,
       headers: {
-        ...(route === "download" && res.ok
+        ...(route.endsWith("download") && res.ok
           ? {
               "Content-Disposition":
                 res.headers.get("content-disposition") || "attachment",

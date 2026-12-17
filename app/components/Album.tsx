@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Camera,
   Images,
+  Film,
   LockKeyhole,
   Trash2,
   Upload,
@@ -18,6 +19,7 @@ import { ReviewBoard } from "./ReviewBoard";
 import { Landscape } from "./Landscape";
 import { Button } from "./Button";
 import { Selfie } from "./Selfie";
+import { Videos } from "./Videos";
 import { api, access, type Match } from "../service";
 import { primeThumbnails } from "../thumbnails";
 
@@ -81,7 +83,7 @@ export function Album({
   ready: boolean;
   hosted?: boolean;
 }) {
-  const [view, show] = useState<"home" | "all" | "matches">("home");
+  const [view, show] = useState<"home" | "all" | "matches" | "videos">("home");
   const [all, setAll] = useState<string[]>([]);
   const [searchId, newSearch] = useState(0);
   const [hits, setHits] = useState<Match[] | null>(null);
@@ -166,9 +168,18 @@ export function Album({
             <Images size={18} />
             All photos {all.length > 0 && <b>{all.length}</b>}
           </button>
+          <button
+            aria-current={view === "videos" ? "page" : undefined}
+            onClick={() => navigate("videos")}
+          >
+            <Film size={18} />
+            Videos
+          </button>
         </nav>
       </header>
-      {view === "home" ? (
+      {view === "videos" ? (
+        <Videos back={() => navigate("home")} />
+      ) : view === "home" ? (
         <section className="hero">
           <div className="story">
             <div className="eyebrow">
@@ -278,9 +289,7 @@ export function Album({
       <footer>
         <span>
           <LockKeyhole size={15} />
-          {hosted
-            ? "Trip album · Signed in"
-            : "Private album · On this PC"}
+          {hosted ? "Trip album · Signed in" : "Private album · On this PC"}
         </span>
         {hits ? (
           <button onClick={forget}>
