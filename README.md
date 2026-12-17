@@ -2,7 +2,7 @@
 
 **Find your memories.** Remi helps you find the photos you’re in across a shared Google Drive trip folder. Start with a selfie or a frame from a short video, review the suggested faces, then save your favorite shots in their original quality.
 
-**Current release · Private Windows preview.** The organizer runs Remi on a trusted PC. The gallery can access the entire indexed album. Keep the launcher URL private. Individual friend accounts and hosted access are still planned.
+**Current release · Windows organizer and hosted preview.** Keep the local launcher URL private. See [hosted setup](docs/HOSTING.md) for Google invitations, snapshot recovery and release checks. Hosted friend access still needs live verification.
 
 ## Open an existing album
 
@@ -94,7 +94,7 @@ See the [indexing guide](docs/INDEXING.md) for pause behavior, supported formats
 | Search reference and feedback | Temporary server memory for the current session. |
 | Optional encrypted snapshot | Turso, only after explicit manual publication with consent for hosted storage. There is no automatic sync. |
 
-Keep the index, credentials, encryption keys and personal photos out of Git. Treat face matches as suggestions and review them before sharing. The proposed Vercel and Render deployment still needs friend access controls and end-to-end verification.
+Keep the index, credentials, encryption keys and personal photos out of Git. Treat face matches as suggestions and review them before sharing. Google Drive sharing works independently of Remi.
 
 ## Development
 

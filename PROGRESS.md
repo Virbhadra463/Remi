@@ -2,7 +2,13 @@
 
 ## Next Steps
 
-Try a consented selfie in the private gallery and spot-check Auto results after a Yes before signing off recognition accuracy.
+Finish Google Web client setup for the production origin and test the real invited journey in [hosted release checks](docs/HOSTING.md). Keep F07 blocked until live sign-in, deletion, sleep recovery, redeploy and earlier user acceptance checks pass.
+
+## Hosted preview
+
+Vercel serves the invitation screen and built the connected main branch. Render Free serves locked health only until Google client setup. The encrypted index was manually published and verified. Two local runs of the hosted startup restored 2,498 records from Turso with no saved references. With simulated Google verification, a live Drive preview and original succeeded and an old session was denied after restart. Synthetic access tests cover cross-account keys, consent, logout and deletion. The mobile browser test covered invitation rejection, sign-in and sign-out using mocked identity and API responses.
+
+The organizer chose to keep the original Drive folder available to anyone with its link. No Drive sharing settings changed. Initialization reported the existing local init.ps1 first-line error and continued through 47 baseline tests. The hosted entry point remains separate from local launchers.
 
 ## Short review
 
