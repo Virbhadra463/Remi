@@ -1,4 +1,5 @@
 import { Album } from "./components/Album";
+import { Invitation } from "./components/Invitation";
 import { connection } from "next/server";
 
 async function isReady(): Promise<boolean> {
@@ -16,6 +17,16 @@ async function isReady(): Promise<boolean> {
 
 export default async function Home() {
   await connection();
+  if (process.env.VERCEL || process.env.REMI_API) {
+    const origin = process.env.REMI_API || "";
+    return (
+      <Invitation
+        origin={
+          /^https:\/\/[a-z0-9-]+\.onrender\.com$/.test(origin) ? origin : ""
+        }
+      />
+    );
+  }
   const ready = await isReady();
   return <Album ready={ready} />;
 }

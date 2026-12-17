@@ -1,0 +1,128 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { signIn } from "../service";
+import { Album } from "./Album";
+import { Landscape } from "./Landscape";
+
+declare global {
+  interface Window {
+    google: { accounts: { id: Identity } };
+  }
+}
+type Identity = {
+  initialize(options: {
+    client_id: string;
+    nonce: string;
+    callback: (data: { credential: string }) => void;
+  }): void;
+  renderButton(
+    element: HTMLElement,
+    options: { theme: string; size: string },
+  ): void;
+};
+
+export function Invitation({ origin }: { origin: string }) {
+  const button = useRef<HTMLDivElement>(null);
+  const [ready, unlock] = useState(false);
+  const [message, say] = useState(
+    origin
+      ? "Opening your private album… The server may take a minute to wake up."
+      : "Your organizer is setting up this private album.",
+  );
+  const [retry, failed] = useState(false);
+  useEffect(() => {
+    if (!origin) return;
+    const controller = new AbortController();
+    const script = document.createElement("script");
+    function fail(message: string) {
+      if (controller.signal.aborted) return;
+      say(message);
+      failed(true);
+      button.current?.replaceChildren();
+    }
+    async function start() {
+      const res = await fetch(origin + "/api/challenge", {
+        method: "POST",
+        redirect: "error",
+        signal: controller.signal,
+      });
+      if (!res.ok) throw Error();
+      const { client, nonce } = await res.json();
+      if (controller.signal.aborted) return;
+      script.src = "https://accounts.google.com/gsi/client";
+      script.onerror = () => fail("Google sign-in couldn’t load.");
+      script.onload = () => {
+        if (!button.current || controller.signal.aborted) return;
+        const identity = (
+          window as Window & { google: { accounts: { id: Identity } } }
+        ).google.accounts.id;
+        identity.initialize({
+          client_id: client,
+          nonce,
+          callback: async ({ credential }) => {
+            try {
+              const login = await fetch(origin + "/api/session", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ nonce, credential }),
+                redirect: "error",
+                signal: controller.signal,
+              });
+              if (login.status === 403)
+                return fail(
+                  "This Google account isn’t on the trip list. Try your invited account.",
+                );
+              if (!login.ok) throw Error();
+              const { token } = await login.json();
+              if (!/^[a-zA-Z0-9_-]{43}$/.test(token)) throw Error();
+              signIn(origin, token);
+              unlock(true);
+            } catch {
+              fail("Sign-in expired or unavailable. Please try again.");
+            }
+          },
+        });
+        say("Use the Google account your trip organizer invited.");
+        identity.renderButton(button.current, {
+          theme: "outline",
+          size: "large",
+        });
+      };
+      document.head.append(script);
+    }
+    start().catch(() => fail("This private album isn’t available yet."));
+    return () => {
+      controller.abort();
+      script.remove();
+    };
+  }, [origin]);
+  if (ready) return <Album ready hosted />;
+  return (
+    <main>
+      <header className="mast">
+        <span className="brand">
+          remi<span>.</span>
+        </span>
+      </header>
+      <section className="hero">
+        <div className="story">
+          <div className="eyebrow">
+            <span />
+            PRIVATE TRIP ALBUM
+          </div>
+          <h1>
+            Find your
+            <br />
+            <em>memories.</em>
+          </h1>
+          <p role="status">{message}</p>
+          <div ref={button} />
+          {retry && (
+            <button onClick={() => location.reload()}>Try again</button>
+          )}
+        </div>
+        <Landscape />
+      </section>
+    </main>
+  );
+}

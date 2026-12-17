@@ -6,10 +6,12 @@ import { api, type Match } from "../service";
 import { Button } from "./Button";
 
 export function Selfie({
+  hosted,
   camera,
   close,
   onMatches,
 }: {
+  hosted: boolean;
   camera: boolean;
   close: () => void;
   onMatches: (data: Match[]) => void;
@@ -262,8 +264,9 @@ export function Selfie({
               disabled={busy}
               onChange={(e) => agree(e.target.checked)}
             />
-            I agree to face matching on this PC. Remi keeps my face reference in
-            memory until I delete it or stop the server.
+            {hosted
+              ? "I agree to send this selfie or selected frame to Remi for face matching. My reference stays in server memory until deletion, sign-out, session expiry or restart."
+              : "I agree to face matching on this PC. Remi keeps my face reference in memory until I delete it or stop the server."}
           </label>
           <Button
             disabled={busy || !consent || Boolean(clip && !ready)}

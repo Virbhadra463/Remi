@@ -7,6 +7,8 @@ async function relay(
   const route = (await ctx.params).path.join("/");
   const origin = process.env.API_ORIGIN || "http://127.0.0.1:8000";
   if (
+    process.env.VERCEL ||
+    process.env.REMI_API ||
     !/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) ||
     !/^(download|search(?:\/(?:review|nearby))?|photos(?:\/[a-f0-9]{64})?)$/.test(
       route,

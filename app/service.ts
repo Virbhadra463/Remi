@@ -24,7 +24,12 @@ const messages: Record<string, string> = {
   offline: "Remi is offline. Reopen Remi-Gallery.cmd.",
   index_missing: "Run the organizer to index a test batch first.",
 };
+let hosted: { origin: string; token: string } | undefined;
+export function signIn(origin: string, token: string) {
+  hosted = { origin, token };
+}
 export function access() {
+  if (hosted) return hosted.token;
   const hash = location.hash.slice(1);
   if (/^[A-Za-z0-9_-]{43}$/.test(hash)) {
     sessionStorage.setItem("remi.session", hash);
@@ -40,12 +45,21 @@ export async function api(path: string, options: RequestInit = {}) {
     );
   const headers = new Headers(options.headers);
   headers.set("Authorization", "Bearer " + token);
-  const response = await fetch("/api/remi/" + path, {
-    ...options,
-    headers,
-    cache: "no-store",
-  });
+  const response = await fetch(
+    (hosted ? hosted.origin + "/api/" : "/api/remi/") + path,
+    {
+      ...options,
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      headers,
+      cache: "no-store",
+    },
+  );
   if (!response.ok) {
+    if (hosted && response.status === 401) {
+      location.reload();
+      throw Error("Sign in again.");
+    }
     const body = await response.json().catch(() => ({}));
     throw Error(
       messages[body.detail] ||

@@ -74,7 +74,13 @@ function Viewer({
   );
 }
 
-export function Album({ ready }: { ready: boolean }) {
+export function Album({
+  ready,
+  hosted = false,
+}: {
+  ready: boolean;
+  hosted?: boolean;
+}) {
   const [view, show] = useState<"home" | "all" | "matches">("home");
   const [all, setAll] = useState<string[]>([]);
   const [searchId, newSearch] = useState(0);
@@ -124,9 +130,7 @@ export function Album({ ready }: { ready: boolean }) {
       setHits(null);
       navigate("home");
     } catch {
-      warn(
-        "Couldn’t remove the reference. Try again or stop the local server.",
-      );
+      warn("Couldn’t remove the reference. Please try again.");
     }
   }
   const keys = view === "matches" ? (hits ?? []).map((h) => h.photo_key) : all;
@@ -274,7 +278,9 @@ export function Album({ ready }: { ready: boolean }) {
       <footer>
         <span>
           <LockKeyhole size={15} />
-          Private album · On this PC
+          {hosted
+            ? "Private album · Invited friends"
+            : "Private album · On this PC"}
         </span>
         {hits ? (
           <button onClick={forget}>
@@ -286,12 +292,27 @@ export function Album({ ready }: { ready: boolean }) {
             Browse the album <ArrowRight size={17} />
           </button>
         )}
+        {hosted && (
+          <button
+            onClick={async () => {
+              try {
+                await api("session", { method: "DELETE" });
+                location.reload();
+              } catch {
+                warn("Couldn’t sign out. Try again or close this tab.");
+              }
+            }}
+          >
+            Sign out
+          </button>
+        )}
         <span className="sr-only" aria-label="Remi">
           {ready ? "API connected" : "API unavailable"}
         </span>
       </footer>
       {mode && (
         <Selfie
+          hosted={hosted}
           camera={mode === "camera"}
           close={() => setMode(null)}
           onMatches={(data) => {
