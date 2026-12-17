@@ -63,11 +63,13 @@ def create() -> FastAPI:
     emails = {
         s.strip().lower() for s in os.getenv("REMI_EMAILS", "").split(",") if s.strip()
     }
-    friends = Friends(client, emails)
+    friends = Friends(
+        client, emails, open_registration=os.getenv("REMI_OPEN_REGISTRATION") == "true"
+    )
     configured = bool(
         re.fullmatch(r"https://[a-z0-9.-]+", origin)
         and re.fullmatch(r"[0-9]+-[a-z0-9_-]+\.apps\.googleusercontent\.com", client)
-        and emails
+        and (emails or friends.open_registration)
         and os.getenv("REMI_INDEX_KEY")
         and os.getenv("REMI_DRIVE_JSON")
         and os.getenv("TURSO_AUTH_TOKEN")

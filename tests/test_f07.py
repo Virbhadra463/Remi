@@ -20,14 +20,19 @@ def test_locked(monkeypatch: pytest.MonkeyPatch) -> None:
         assert client.get("/api/photos").status_code == 404
 
 
-def test_access(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("opened", [False, True])
+def test_access(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, opened: bool) -> None:
     path = tmp_path / "test.sqlite"
     with writer(path) as db, db:
         db.execute("INSERT INTO photos VALUES('pic','revision','test')")
     monkeypatch.setattr(search_routes.service, "path", path)
     monkeypatch.setattr(search_routes.service, "references", {})
     app = FastAPI()
-    gate = friends.Friends("test", {"a@gmail.com", "b@gmail.com"})
+    gate = friends.Friends(
+        "test",
+        set() if opened else {"a@gmail.com", "b@gmail.com"},
+        open_registration=opened,
+    )
     cloud.routes(gate, "https://example.com", app)
     verify = Mock()
     monkeypatch.setattr(friends, "verify", verify)
@@ -37,10 +42,11 @@ def test_access(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
             email: str, status: int = 200, verified: bool = True
         ) -> dict[str, str]:
             data = c.post("/api/challenge").json()
+            assert data["registration"] == ("open" if opened else "invite")
             verify.return_value = {
                 "nonce": data["nonce"],
                 "email": email,
-                "sub": "123",
+                "sub": "account-" + email,
                 "email_verified": verified,
             }
             body = {"nonce": data["nonce"], "credential": "token"}
@@ -50,7 +56,12 @@ def test_access(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
             assert c.post("/api/session", json=body).status_code == 401
             return {"Authorization": "Bearer " + res.json().get("token", "")}
 
-        login("unknown@gmail.com", 403)
+        if opened:
+            guest = login("unknown@example.org")
+            assert c.get("/api/photos", headers=guest).status_code == 200
+            assert c.delete("/api/session", headers=guest).status_code == 204
+        else:
+            login("unknown@gmail.com", 403)
         login("a@gmail.com", 403, False)
         for method, route in [
             ("GET", "photos"),
@@ -83,6 +94,7 @@ def test_access(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         assert user not in search_routes.service.references
         assert c.get("/api/photos", headers=a).status_code == 401
         gate.emails.clear()
+        gate.open_registration = False
         assert c.get("/api/photos", headers=b).status_code == 401
         gate.prune()
         assert not gate.sessions

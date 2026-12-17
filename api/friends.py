@@ -31,7 +31,10 @@ def verify(token: str, client: str) -> dict[str, object]:
 
 
 class Friends:
-    def __init__(self, client: str, emails: set[str]) -> None:
+    def __init__(
+        self, client: str, emails: set[str], *, open_registration: bool = False
+    ) -> None:
+        self.open_registration = open_registration
         self.client = client
         self.emails = emails
         self.challenges: dict[str, float] = {}
@@ -52,8 +55,13 @@ class Friends:
             now = time.monotonic()
             self.challenges = {n: t for n, t in self.challenges.items() if t > now}
             for user, (email, expires) in list(self.sessions.items()):
-                if expires <= now or email not in self.emails:
+                if expires <= now or not self.allowed(email):
                     self.drop(user)
+
+    def allowed(self, identity: str) -> bool:
+        if self.open_registration:
+            return identity.startswith("sub:")
+        return identity in self.emails
 
     def challenge(self, response: Response) -> dict[str, str]:
         self.prune()
@@ -63,7 +71,11 @@ class Friends:
                 raise HTTPException(429, "try_later")
             self.challenges[nonce] = time.monotonic() + 300
         response.headers["Cache-Control"] = "no-store"
-        return {"nonce": nonce, "client": self.client}
+        return {
+            "nonce": nonce,
+            "client": self.client,
+            "registration": "open" if self.open_registration else "invite",
+        }
 
     def login(self, login: Login, response: Response) -> dict[str, str]:
         with self.lock:
@@ -73,22 +85,33 @@ class Friends:
             claims = verify(login.credential, self.client)
         except (GoogleAuthError, ValueError, TypeError, KeyError, OSError):
             raise HTTPException(401, "invalid_identity") from None
-        email = str(claims.get("email", "")).lower()
+        email = claims.get("email")
+        subject = claims.get("sub")
         if (
             claims.get("nonce") != login.nonce
-            or not claims.get("sub")
+            or not isinstance(subject, str)
+            or not subject
+            or not isinstance(email, str)
+            or "@" not in email
             or claims.get("email_verified") is not True
-            or not (email.endswith("@gmail.com") or claims.get("hd"))
-            or email not in self.emails
+        ):
+            raise HTTPException(403, "invalid_identity")
+        # Open access uses Google's stable account ID. Invitations also
+        # require Google to be authoritative for the invited address.
+        email = email.lower()
+        identity = "sub:" + subject if self.open_registration else email
+        if not self.allowed(identity) or (
+            not self.open_registration
+            and not (email.endswith("@gmail.com") or claims.get("hd"))
         ):
             raise HTTPException(403, "not_invited")
         token = secrets.token_urlsafe(32)
         user = hashlib.sha256(token.encode()).digest()
         with self.lock:
             for previous, (address, _) in list(self.sessions.items()):
-                if address == email:
+                if address == identity:
                     self.drop(previous)
-            self.sessions[user] = (email, time.monotonic() + 3600)
+            self.sessions[user] = (identity, time.monotonic() + 3600)
         response.headers["Cache-Control"] = "no-store"
         return {"token": token}
 
@@ -99,7 +122,7 @@ class Friends:
             user = hashlib.sha256(credentials.credentials.encode()).digest()
             with self.lock:
                 active = self.sessions.get(user)
-                if active and active[0] in self.emails and active[1] > time.monotonic():
+                if active and self.allowed(active[0]) and active[1] > time.monotonic():
                     return FriendKey(user)
         raise HTTPException(401, "sign_in_required")
 
