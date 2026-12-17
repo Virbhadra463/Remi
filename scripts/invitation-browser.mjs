@@ -21,7 +21,13 @@ try {
     const req = route.request();
     const path = new URL(req.url()).pathname;
     if (path === "/api/challenge")
-      return route.fulfill({ json: { nonce: "n".repeat(43), client: "test" } });
+      return route.fulfill({
+        json: {
+          nonce: "n".repeat(43),
+          client: "test",
+          registration: allowed ? "open" : "invite",
+        },
+      });
     if (path === "/api/session" && req.method() === "POST")
       return route.fulfill(
         allowed
@@ -42,6 +48,7 @@ try {
   assert.equal(calls, 0);
   allowed = true;
   await page.reload();
+  await expect(page.getByText(/Sign in with Google to browse/)).toBeVisible();
   await login.click();
   await expect(page.getByText("Upload your selfie")).toBeVisible();
   await expect.poll(() => calls).toBeGreaterThanOrEqual(2);

@@ -47,7 +47,7 @@ export function Invitation({ origin }: { origin: string }) {
         signal: controller.signal,
       });
       if (!res.ok) throw Error();
-      const { client, nonce } = await res.json();
+      const { client, nonce, registration } = await res.json();
       if (controller.signal.aborted) return;
       script.src = "https://accounts.google.com/gsi/client";
       script.onerror = () => fail("Google sign-in couldn’t load.");
@@ -68,7 +68,9 @@ export function Invitation({ origin }: { origin: string }) {
               });
               if (login.status === 403)
                 return fail(
-                  "This Google account isn’t on the trip list. Try your invited account.",
+                  registration === "open"
+                    ? "Try again with a verified Google account."
+                    : "This Google account isn’t on the trip list. Try your invited account.",
                 );
               if (!login.ok) throw Error();
               const { token } = await login.json();
@@ -80,7 +82,11 @@ export function Invitation({ origin }: { origin: string }) {
             }
           },
         });
-        say("Use the Google account your trip organizer invited.");
+        say(
+          registration === "open"
+            ? "Sign in with Google to browse and download the trip photos."
+            : "Use the Google account your trip organizer invited.",
+        );
         identity.renderButton(button.current, {
           theme: "outline",
           size: "large",
@@ -106,7 +112,7 @@ export function Invitation({ origin }: { origin: string }) {
         <div className="story">
           <div className="eyebrow">
             <span />
-            PRIVATE TRIP ALBUM
+            TRIP ALBUM
           </div>
           <h1>
             Find your

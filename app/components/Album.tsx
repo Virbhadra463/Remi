@@ -279,7 +279,7 @@ export function Album({
         <span>
           <LockKeyhole size={15} />
           {hosted
-            ? "Private album · Invited friends"
+            ? "Trip album · Signed in"
             : "Private album · On this PC"}
         </span>
         {hits ? (
