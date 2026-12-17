@@ -1,0 +1,15 @@
+api/
+data/
+secrets/
+.env*
+.venv/
+tests/
+scripts/
+*.sqlite*
+*.db*
+*.pem
+*.log
+*.zip
+.remi-build/
+uv.lock
+pyproject.toml

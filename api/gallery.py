@@ -24,6 +24,7 @@ from PIL import Image
 from api.check_drive import connect, drive_config
 from api.decoding import decode
 from api.drive import Drive, DriveError
+from api.friends import FriendKey
 from api.indexing import ImageError
 from api.search_routes import Owner, service
 from api.thumbnail_store import Store, identity, scope
@@ -147,7 +148,9 @@ _ids: dict[str, str] = {}
 def catalog(user: bytes, requested: str | None = None) -> dict[str, tuple[str, str]]:
     global _ids
     key = os.getenv("REMI_ORGANIZER_KEY", "")
-    if not key or not hmac.compare_digest(hashlib.sha256(key.encode()).digest(), user):
+    if not isinstance(user, FriendKey) and (
+        not key or not hmac.compare_digest(hashlib.sha256(key.encode()).digest(), user)
+    ):
         raise HTTPException(403, "organizer_only")
     if not service.path.exists():
         return {}

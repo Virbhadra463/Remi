@@ -282,6 +282,20 @@
     "testedAt": "2026-12-16T21:52:00+05:30"
   },
   {
+    "id": "F07-access",
+    "phase": 6,
+    "title": "Hosted access and index recovery",
+    "dependencies": ["F05-auto"],
+    "acceptanceCriteria": [
+      "Verify Google identities and invitations before private calls. Reject expired sessions, cross-session photo keys and unauthorized downloads.",
+      "Restore a verified encrypted snapshot at startup. Keep face references in memory only."
+    ],
+    "verificationCommands": ["npm run verify", "uv run --locked pytest tests/test_f07.py"],
+    "status": "in_progress",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
     "id": "F07",
     "phase": 6,
     "title": "Hosted readiness",
