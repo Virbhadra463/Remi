@@ -316,9 +316,12 @@
     "dependencies": ["F07-access"],
     "acceptanceCriteria": ["Browse only Drive videos with no face indexing. Support MOV, MP4 and DJI LRF. Preserve original bytes in individual, selected and all-video ZIP downloads with access checks."],
     "verificationCommands": ["uv run --locked pytest tests/test_videos.py", "npm run verify", "uv run --locked python -m scripts.check_gallery"],
-    "status": "in_progress",
-    "evidence": [],
-    "testedAt": null
+    "status": "passed",
+    "evidence": [
+      "Drive checksums matched three original files and their ZIP entries across MOV, MP4 and LRF. Chrome decoded MOV and MP4 locally.",
+      "Mobile tests verified three viewport widths, failure fallback, individual downloads and selected and full ZIP controls. API tests verified nested folders, mixed files, stale entries, denial and duplicate names."
+    ],
+    "testedAt": "2026-12-18T01:11:00+05:30"
   },
   {
     "id": "F07",

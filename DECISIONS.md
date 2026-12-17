@@ -84,3 +84,6 @@ Use a separate hosted entry point on Render Free and call it directly from Verce
 ## 2026-12-17 · Open registration
 
 The owner reversed the temporary open registration decision and chose approved emails only. Keep REMI_OPEN_REGISTRATION false and maintain the list in Render, outside Git. Redeploying clears the previous sessions. Open access requires an explicit future request.
+## 2026-12-18 · Videos
+
+List videos on demand using Drive metadata, independently of the SQLite face index. Include camera preview files with clear labels. Validate session, folder membership and revision for each original. Stream chunks with incremental checksum checks and ZIP64 to keep server memory independent of recording size. Use browser decoding on explicit play and keep original downloads available when the codec is unsupported.

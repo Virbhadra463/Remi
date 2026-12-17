@@ -4,6 +4,12 @@
 
 Add the organizer's approved emails in Render when supplied, then verify an invited friend's sign-in and follow the [hosted release checks](docs/HOSTING.md).
 
+## Video gallery
+
+The latest listing returned 161 clips (130 MOV, 22 MP4 and 9 LRF). A small sample of each format matched the Drive checksum both individually and in a combined ZIP. Chrome decoded one real MOV and MP4 through the authenticated local relay. Synthetic tests exercised mobile selection, all-video ZIP, unsupported playback, changed content and duplicate names. The entire 7 GiB collection was not downloaded. See [video controls](docs/GALLERY.md#videos).
+
+Initialization encountered the pre-existing init.ps1 typo and ran type checking during creation of the video module. The subsequent checks include the completed module.
+
 ## Invite-only Google sign-in
 
 The organizer reported successful Google sign-in. After a brief period of open registration, the organizer requested approved emails only. REMI_OPEN_REGISTRATION is set to false on Render. Tests covered both modes, session isolation, anonymous denial and the mobile sign-in flow. The pre-existing local init.ps1 typo remains unchanged and baseline checks completed despite the first-line warning.
