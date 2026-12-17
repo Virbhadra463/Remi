@@ -245,6 +245,10 @@ try {
   await button("Record a short video").click();
   await button("Record 3 seconds").click();
   await expect(page.locator("video[controls]")).toBeVisible({ timeout: 12000 });
+  await page.locator("video[controls]").evaluate(async (clip) => {
+    await clip.play();
+    clip.pause();
+  });
   await page.getByRole("checkbox").check();
   await button("Find my photos").click();
   await expect(page.locator("article")).toHaveCount(1);
@@ -329,6 +333,61 @@ try {
     )
     .toBe(false);
   assert(!largeRequests.includes(14));
+  const bulk = series.map((m, i) => ({ ...m, kind: i ? "auto" : "confirmed" }));
+  await page.route("**/api/remi/search/review", (route) => {
+    const { answer, review_key } = route.request().postDataJSON();
+    if (answer === "no") {
+      assert.equal(review_key, "test1");
+      return route.fulfill({
+        json: bulk.filter((m) => m.review_key !== review_key),
+      });
+    }
+    return route.fulfill({ json: answer === "yes" ? bulk : series });
+  });
+  await page.reload();
+  await button("Matches").click();
+  await button("Review photos").click();
+  await button("Yes").click();
+  await expect(page.getByText("16 confirmed", { exact: true })).toBeVisible();
+  await expect(
+    page.locator(".reviewTag").filter({ hasText: "Auto" }),
+  ).toHaveCount(15);
+  await button("Select confirmed").click();
+  await expect(page.getByText("16 selected", { exact: true })).toBeVisible();
+  await button("Clear selection").click();
+  await button("Open Confirmed 2").click();
+  await button("No").click();
+  await expect(page.getByText("15 confirmed", { exact: true })).toBeVisible();
+  if (process.env.REMI_SCREENSHOTS)
+    await page.screenshot({ path: "data/auto-confirm.png" });
+  await page.reload();
+  await button("Matches").click();
+  await button("Review photos").click();
+  for (let i = 1; i <= 10; i++) {
+    await expect(page.getByText(`Quick review ${i}/10`)).toBeVisible();
+    await button("Skip").click();
+  }
+  await expect(button("Close review")).toHaveCount(0);
+  await expect(button("Review photos")).toHaveCount(0);
+  await expect(button("Open Likely matches 11")).toBeVisible();
+  let yesCount = 0;
+  await page.route("**/api/remi/search/review", (route) => {
+    assert.equal(route.request().postDataJSON().answer, "yes");
+    yesCount++;
+    return route.fulfill({
+      json: series.map((m, i) => i < yesCount ? { ...m, kind: "confirmed" } : m),
+    });
+  });
+  await page.reload();
+  await button("Matches").click();
+  await button("Review photos").click();
+  for (let i = 1; i <= 3; i++) {
+    await expect(page.getByText(`Quick review ${i}/10`)).toBeVisible();
+    await button("Yes").click();
+  }
+  await expect(button("Close review")).toHaveCount(0);
+  await expect(button("Review photos")).toHaveCount(0);
+  await expect(page.getByText("3 confirmed", { exact: true })).toBeVisible();
   assert.deepEqual(errors, []);
   console.log(
     "PASS responsive gallery, camera, consent, review geometry, 12-photo preload, reranking, retry and cleanup",

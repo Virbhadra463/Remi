@@ -15,9 +15,25 @@ import { Original, Pick } from "./Downloads";
 import { Button } from "./Button";
 
 type Answer = "yes" | "no" | "skip" | "undo";
-type Props = { hits: Match[]; update: (data: Match[]) => void };
+type Props = {
+  hits: Match[];
+  update: (data: Match[]) => void;
+  checks: number;
+  onCheck: () => void;
+};
+const MAX_CHECKS = 10;
+function canGuide(hits: Match[], checks: number) {
+  return (
+    checks < MAX_CHECKS &&
+    hits.filter((h) => h.kind === "confirmed" && h.box).length < 3
+  );
+}
 const groups = [
-  { kind: "confirmed", title: "Confirmed", note: "Photos you marked Yes." },
+  {
+    kind: "confirmed",
+    title: "Confirmed",
+    note: "Yes marks your picks. Open any Auto photo to correct it.",
+  },
   {
     kind: "match",
     title: "Likely matches",
@@ -36,6 +52,7 @@ const groups = [
 ] as const;
 
 function ReviewDialog({
+  progress,
   hit,
   order,
   close,
@@ -43,6 +60,7 @@ function ReviewDialog({
   busy,
   error,
 }: {
+  progress: string;
   hit: Match;
   order: string[];
   close: () => void;
@@ -92,7 +110,7 @@ function ReviewDialog({
             {confirmed
               ? "You marked this photo Yes."
               : hit.box
-                ? "Check the face in the yellow frame."
+                ? progress || "Check the face in the yellow frame."
                 : `Taken ${hit.delta} seconds from a confirmed photo. No face match.`}
           </p>
           {error && <p role="alert">{error}</p>}
@@ -128,7 +146,7 @@ function ReviewDialog({
   );
 }
 
-export function ReviewBoard({ hits, update }: Props) {
+export function ReviewBoard({ hits, update, checks, onCheck }: Props) {
   const [selected, select] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [notice, say] = useState("");
@@ -150,9 +168,13 @@ export function ReviewBoard({ hits, update }: Props) {
     return [...ids];
   }, [hit, hits, skipped]);
   const waiting = hits.filter(
-    (h) => h.kind !== "confirmed" && !skipped.includes(h.review_key),
+    (h) => h.kind === "match" && !skipped.includes(h.review_key),
   );
-  const confirmed = hits.filter((h) => h.kind === "confirmed");
+  const confirmed = hits.filter(
+    (h) => h.kind === "confirmed" || h.kind === "auto",
+  );
+  const autoCount = confirmed.filter((h) => h.kind === "auto").length;
+  const guiding = canGuide(hits, checks);
   const last = history.at(-1);
   function open(m: Match) {
     warn("");
@@ -187,6 +209,7 @@ export function ReviewBoard({ hits, update }: Props) {
         remember((h) => h.slice(0, -1));
         say("Last answer undone.");
       } else if (key) {
+        if (hit?.kind === "match") onCheck();
         if (answer === "skip") {
           skip((s) => [...s, key]);
           say("Skipped. Rankings are unchanged.");
@@ -204,7 +227,11 @@ export function ReviewBoard({ hits, update }: Props) {
             m.kind === hit?.kind &&
             !skipped.includes(m.review_key),
         );
-        select(nextHit?.review_key);
+        select(
+          hit?.kind === "match" && canGuide(next, checks + 1)
+            ? nextHit?.review_key
+            : undefined,
+        );
       }
     } catch (e) {
       warn(
@@ -219,15 +246,15 @@ export function ReviewBoard({ hits, update }: Props) {
       <div className="reviewBar">
         <div>
           <strong>{confirmed.length} confirmed</strong>
-          <span> · {waiting.length} to review</span>
+          <span> · {autoCount} automatic</span>
         </div>
-        {waiting.length > 0 && (
+        {guiding && waiting.length > 0 && (
           <Button disabled={busy} onClick={() => open(waiting[0])}>
             <ScanFace size={20} />
             Review photos
           </Button>
         )}
-        {confirmed.some((h) => h.box) && (
+        {confirmed.some((h) => h.kind === "confirmed" && h.box) && (
           <Button
             disabled={busy}
             variant="outline"
@@ -246,7 +273,9 @@ export function ReviewBoard({ hits, update }: Props) {
       </div>
       <p className="reviewNote" role="status">
         {notice ||
-          "Yes and No refine this search. Skip leaves the order unchanged."}
+          (guiding && waiting.length
+            ? "Say Yes to add similar photos automatically. Stop whenever you like."
+            : "Quick review complete. You can still check individual photos.")}
       </p>
       {!hit && error && <p role="alert">{error}</p>}
       {!hits.length && (
@@ -255,7 +284,10 @@ export function ReviewBoard({ hits, update }: Props) {
         </p>
       )}
       {groups.map((group) => {
-        const items = hits.filter((h) => h.kind === group.kind);
+        const items =
+          group.kind === "confirmed"
+            ? confirmed
+            : hits.filter((h) => h.kind === group.kind);
         if (!items.length) return null;
         return (
           <section key={group.kind} className="suggestions">
@@ -279,6 +311,8 @@ export function ReviewBoard({ hits, update }: Props) {
                         <Check size={15} />
                         Yes
                       </>
+                    ) : m.kind === "auto" ? (
+                      "Auto"
                     ) : skipped.includes(m.review_key) ? (
                       "Skipped"
                     ) : m.kind === "nearby" ? (
@@ -302,6 +336,13 @@ export function ReviewBoard({ hits, update }: Props) {
       })}
       {hit && (
         <ReviewDialog
+          progress={
+            hit.kind === "auto"
+              ? "Added automatically. Is the highlighted face yours?"
+              : hit.kind === "match" && guiding
+                ? `Quick review ${checks + 1}/${MAX_CHECKS} · ${autoCount} added automatically`
+                : ""
+          }
           hit={hit}
           order={order}
           close={() => select(undefined)}

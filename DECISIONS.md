@@ -71,3 +71,9 @@ Keep npm run verify as the single verification suite. A Make target and a Window
 ## Phase 4 review
 
 Keep feedback in the active search so corrections never retrain the model or change other searches. Reject individual faces to preserve other people in group photos. Keep capture-time suggestions separate because nearby shots may show different people. Isolate production builds in .remi-build so development output cannot overwrite the launcher build.
+
+## 2026-12-17 · Short review
+
+Keep the original Likely cutoff of 0.40. After an explicit Yes, require at least 0.14 positive support, a 0.07 lead over negative support and a refined score of 0.52 for automatic confirmation. Stronger agreement reduces the selfie score needed down to the Likely cutoff. These are provisional heuristics. Automatic results never supply examples or time anchors, so a mistake cannot spread through repeated automatic votes. Show them separately marked inside Confirmed and recalculate on correction or Undo.
+
+Limit prompts to three face confirmations or ten likely-match answers per page session. Keep manual checks optional and allow one-click selection of the confirmed group.

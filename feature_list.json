@@ -221,6 +221,23 @@
     "testedAt": "2026-12-17T11:21:00+05:30"
   },
   {
+    "id": "F05-auto",
+    "phase": 4,
+    "title": "Short guided review with automatic confirmations",
+    "dependencies": ["F05-preload"],
+    "acceptanceCriteria": [
+      "One Yes moves supported likely faces into Confirmed. Label automatic results and allow correction and undo.",
+      "Stop guiding after three face confirmations or ten answers. Keep optional photos accessible."
+    ],
+    "verificationCommands": ["npm run verify", "uv run --locked pytest tests/test_f05.py", "uv run --locked python -m scripts.check_gallery"],
+    "status": "passed",
+    "evidence": [
+      "Synthetic 263-photo regression verified bulk promotion, correction and undo. Read-only indexed simulation promoted 178 after one simulated Yes, without accuracy claims.",
+      "Edge verified Auto labels, correction, group selection, stopping after three Yes answers or ten skips, and optional access afterward."
+    ],
+    "testedAt": "2026-12-17T11:41:00+05:30"
+  },
+  {
     "id": "F05",
     "phase": 4,
     "title": "Verification",

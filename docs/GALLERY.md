@@ -16,6 +16,10 @@ While browsing, Remi refreshes Drive permissions and revisions in the background
 
 ## Review matches
 
+Start with a clear **Likely match**. One **Yes** moves similar likely photos to **Confirmed** with an **Auto** label. Check the count in the dialog and close it whenever you like. Guided review stops after three face confirmations, ten answers including skips, or when there are no more likely matches to suggest. The ten-answer counter resets on page reload or a new search.
+
+Automatic matches can be wrong. Open an **Auto** photo and choose **No** to correct it. Corrections and **Undo** recalculate the group. The remaining suggestions are optional. Use **Select confirmed** followed by **Download selected** to save the group. Select it again after changing your answers to update the selection.
+
 Opening a suggestion starts loading the enlarged photo and queues up to 12 more in the same review group. Remi shows the grid thumbnail while the larger image arrives. The face outline and **Yes** and **No** controls become available after decoding. You can **Skip** sooner. If a photo fails, use **Retry preview**.
 
 Remi adjusts the queue after each answer. Three previews can load at once, so moving quickly on a slow connection can still leave a wait. Preloading uses Drive bandwidth even for photos you never open. Closing the dialog drops its in-memory previews and cancels outstanding browser requests.

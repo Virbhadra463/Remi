@@ -2,7 +2,15 @@
 
 ## Next Steps
 
-Review the completed batch in the private gallery with a consented selfie. Check a highlighted group shot and the saved original before signing off recognition accuracy.
+Try a consented selfie in the private gallery and spot-check Auto results after a Yes before signing off recognition accuracy.
+
+## Short review
+
+One Yes now groups supported likely faces in Confirmed. A synthetic test with 263 likely photos promoted 262 after one Yes and verified correction and undo. In a read-only simulation using an indexed reference, one simulated Yes promoted 178 of 257 initial likely photos. This measures grouping volume only. No real votes were saved and no indexing ran.
+
+Edge passed the gallery checks including correction, group selection and both prompt limits. The synthetic camera test now plays and pauses its clip to load the frame before submission.
+
+The existing local init.ps1 edit adds stray characters before the first variable. PowerShell reported an error and continued through baseline verification. Left this unrelated edit untouched.
 
 ## Rolling review previews
 

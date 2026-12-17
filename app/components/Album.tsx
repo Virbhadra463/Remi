@@ -79,6 +79,7 @@ export function Album({ ready }: { ready: boolean }) {
   const [all, setAll] = useState<string[]>([]);
   const [searchId, newSearch] = useState(0);
   const [hits, setHits] = useState<Match[] | null>(null);
+  const [checks, setChecks] = useState(0);
   const [mode, setMode] = useState<"upload" | "camera" | null>(null);
   const [open, select] = useState<number | null>(null);
   const [error, warn] = useState("");
@@ -209,9 +210,25 @@ export function Album({ ready }: { ready: boolean }) {
               New selfie
             </Button>
           </div>
-          <Downloads key={view + searchId} ids={keys}>
+          <Downloads
+            key={view + searchId}
+            ids={keys}
+            confirmed={
+              view === "matches"
+                ? hits
+                    ?.filter((h) => h.kind === "confirmed" || h.kind === "auto")
+                    .map((h) => h.photo_key)
+                : undefined
+            }
+          >
             {view === "matches" && hits ? (
-              <ReviewBoard key={searchId} hits={hits} update={setHits} />
+              <ReviewBoard
+                key={searchId}
+                hits={hits}
+                update={setHits}
+                checks={checks}
+                onCheck={() => setChecks((n) => n + 1)}
+              />
             ) : (
               <>
                 <p aria-live="polite">
@@ -281,6 +298,7 @@ export function Album({ ready }: { ready: boolean }) {
             setMode(null);
             newSearch((id) => id + 1);
             setHits(data);
+            setChecks(0);
             navigate("matches");
           }}
         />

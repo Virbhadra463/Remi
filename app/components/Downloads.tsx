@@ -57,10 +57,12 @@ export function Pick({ id, label }: { id: string; label: string }) {
 }
 
 export function Downloads({
+  confirmed = [],
   ids,
   children,
 }: {
   ids: string[];
+  confirmed?: string[];
   children: ReactNode;
 }) {
   const [selected, set] = useState(new Set<string>());
@@ -87,6 +89,17 @@ export function Downloads({
           >
             {keys.length ? "Clear selection" : "Select all"}
           </button>
+          {confirmed.length > 0 && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                clear();
+                set(new Set(confirmed));
+              }}
+            >
+              Select confirmed
+            </button>
+          )}
           <Button
             variant="outline"
             disabled={busy}
