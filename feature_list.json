@@ -310,6 +310,17 @@
     "testedAt": "2026-12-17T12:27:00+05:30"
   },
   {
+    "id": "F08-videos",
+    "phase": 7,
+    "title": "Video gallery and original downloads",
+    "dependencies": ["F07-access"],
+    "acceptanceCriteria": ["Browse only Drive videos with no face indexing. Support MOV, MP4 and DJI LRF. Preserve original bytes in individual, selected and all-video ZIP downloads with access checks."],
+    "verificationCommands": ["uv run --locked pytest tests/test_videos.py", "npm run verify", "uv run --locked python -m scripts.check_gallery"],
+    "status": "in_progress",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
     "id": "F07",
     "phase": 6,
     "title": "Hosted readiness",

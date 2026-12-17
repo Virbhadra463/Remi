@@ -145,13 +145,17 @@ def borrow(file_id: str) -> Iterator[PreviewClient]:
 _ids: dict[str, str] = {}
 
 
-def catalog(user: bytes, requested: str | None = None) -> dict[str, tuple[str, str]]:
-    global _ids
+def require_album(user: bytes) -> None:
     key = os.getenv("REMI_ORGANIZER_KEY", "")
     if not isinstance(user, FriendKey) and (
         not key or not hmac.compare_digest(hashlib.sha256(key.encode()).digest(), user)
     ):
         raise HTTPException(403, "organizer_only")
+
+
+def catalog(user: bytes, requested: str | None = None) -> dict[str, tuple[str, str]]:
+    global _ids
+    require_album(user)
     if not service.path.exists():
         return {}
     try:

@@ -13,7 +13,7 @@ from google.auth.exceptions import GoogleAuthError
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.check_drive import connect
-from api.drive import Drive, DriveError
+from api.drive import VIDEO_EXTENSIONS, Drive, DriveError
 from api.gallery import catalog, slots
 from api.search_routes import Owner
 
@@ -36,6 +36,7 @@ def filename(raw: str, used: set[str]) -> str:
     name = name.strip(" .") or "photo"
     ext = PurePath(name).suffix
     if ext.lower() not in {
+        *VIDEO_EXTENSIONS,
         ".jpg",
         ".jpeg",
         ".heic",

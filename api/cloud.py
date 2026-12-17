@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
-from api import downloads, gallery, search_routes
+from api import downloads, gallery, search_routes, videos
 from api.check_drive import connect
 from api.friends import Friends
 from api.hosted import Query, Turso, restore
@@ -47,6 +47,7 @@ def routes(friends: Friends, origin: str, app: FastAPI) -> None:
         search_routes.router,
         gallery.router,
         downloads.router,
+        videos.router,
     ):
         app.include_router(router)
 

@@ -3,6 +3,7 @@
 import hashlib
 import io
 from collections import deque
+from collections.abc import Generator
 from dataclasses import dataclass
 from threading import Event
 from typing import Annotated
@@ -16,6 +17,23 @@ from urllib3.util.retry import Retry
 FILES = "https://www.googleapis.com/drive/v3/files"
 FOLDER = "application/vnd.google-apps.folder"
 MAX_BYTES = 40 * 1024 * 1024
+VIDEO_EXTENSIONS = {
+    ".mov",
+    ".mp4",
+    ".m4v",
+    ".lrf",
+    ".avi",
+    ".mkv",
+    ".webm",
+    ".3gp",
+    ".mts",
+    ".m2ts",
+    ".mpg",
+    ".mpeg",
+    ".wmv",
+    ".mxf",
+    ".insv",
+}
 DriveID = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]+$")]
 
 
@@ -27,7 +45,12 @@ class Capture(BaseModel):
     time: str | None = None
 
 
+class VideoMetadata(BaseModel):
+    durationMillis: int | None = Field(default=None, ge=0)
+
+
 class Item(BaseModel):
+    videoMediaMetadata: VideoMetadata | None = None
     name: str | None = None
     imageMediaMetadata: Capture | None = None
     id: DriveID
@@ -37,6 +60,13 @@ class Item(BaseModel):
     thumbnailLink: str | None = None
     md5Checksum: str | None = None
     size: int | None = Field(default=None, ge=0)
+
+    def is_video(self) -> bool:
+        return self.mimeType.startswith("video/") or (
+            self.mimeType
+            in {"application/octet-stream", "application/mp4", "application/x-matroska"}
+            and "." + (self.name or "").lower().split(".")[-1] in VIDEO_EXTENSIONS
+        )
 
 
 class Page(BaseModel):
@@ -50,6 +80,7 @@ class Inventory:
     folders: int
     pages: int
     photos: tuple[Item, ...]
+    videos: tuple[Item, ...] = ()
 
 
 class Drive:
@@ -93,14 +124,14 @@ class Drive:
             raise DriveError(code)
         return response
 
-    def scan(self, *, thumbnails: bool = False) -> Inventory:
+    def scan(self, *, thumbnails: bool = False, videos: bool = False) -> Inventory:
         self._photos.clear()
         try:
-            return self._scan(thumbnails)
+            return self._scan(thumbnails, videos)
         except (ValidationError, ValueError, requests.RequestException):
             raise DriveError("invalid_drive_response") from None
 
-    def _scan(self, thumbnails: bool) -> Inventory:
+    def _scan(self, thumbnails: bool, videos: bool) -> Inventory:
         with self._get("/" + self.root, {"fields": "id,mimeType,trashed"}) as response:
             root = Item.model_validate(response.json())
         if root.id != self.root or root.trashed or root.mimeType != FOLDER:
@@ -108,13 +139,19 @@ class Drive:
         queue = deque([root.id])
         folders = {root.id}
         photos: dict[str, Item] = {}
+        clips: dict[str, Item] = {}
         pages = 0
         extra = ",thumbnailLink" if thumbnails else ""
+        media = (
+            "name,videoMediaMetadata(durationMillis)"
+            if videos
+            else "imageMediaMetadata(time)"
+        )
         while queue:
             parent = queue.popleft()
             params = {
                 "q": f"'{parent}' in parents and trashed = false",
-                "fields": f"nextPageToken,incompleteSearch,files(id,mimeType,trashed,md5Checksum,size,imageMediaMetadata(time){extra})",
+                "fields": f"nextPageToken,incompleteSearch,files(id,mimeType,trashed,md5Checksum,size,{media}{extra})",
                 "pageSize": "1000",
                 "spaces": "drive",
             }
@@ -131,7 +168,9 @@ class Drive:
                     if item.mimeType == FOLDER and item.id not in folders:
                         folders.add(item.id)
                         queue.append(item.id)
-                    elif item.mimeType.startswith("image/"):
+                    elif videos and item.is_video():
+                        clips[item.id] = item
+                    elif not videos and item.mimeType.startswith("image/"):
                         photos[item.id] = item
                 token = page.nextPageToken
                 if not token:
@@ -141,7 +180,9 @@ class Drive:
                 tokens.add(token)
                 params["pageToken"] = token
         self._photos = photos
-        return Inventory(len(folders), pages, tuple(photos.values()))
+        return Inventory(
+            len(folders), pages, tuple(photos.values()), tuple(clips.values())
+        )
 
     def indexed_photo(self, file_id: str, checksum: str) -> str | None:
         return self.authorize_photo(file_id, checksum).thumbnailLink
@@ -151,6 +192,36 @@ class Drive:
         self._photos.pop(file_id, None)
 
     def authorize_photo(self, file_id: str, checksum: str) -> Item:
+        photo = self._authorize(file_id, checksum, video=False)
+        self._photos[file_id] = photo
+        return photo
+
+    def authorize_video(self, file_id: str, checksum: str) -> Item:
+        return self._authorize(file_id, checksum, video=True)
+
+    def stream_video(self, file_id: str, checksum: str) -> Generator[bytes]:
+        item = self.authorize_video(file_id, checksum)
+        digest = hashlib.md5(usedforsecurity=False)
+        count = 0
+        pending = b""
+        with self._get("/" + item.id, {"alt": "media"}) as response:
+            for chunk in response.iter_content(256 * 1024):
+                count += len(chunk)
+                if item.size is not None and count > item.size:
+                    raise DriveError("size_mismatch")
+                digest.update(chunk)
+                if pending:
+                    yield pending
+                pending = chunk
+        if (
+            item.size is not None and count != item.size
+        ) or digest.hexdigest() != checksum:
+            raise DriveError("content_changed")
+
+        if pending:
+            yield pending
+
+    def _authorize(self, file_id: str, checksum: str, *, video: bool) -> Item:
         """Authorize an indexed file against its live ancestry and revision."""
 
         def metadata(key: str) -> Item:
@@ -167,7 +238,7 @@ class Drive:
 
         photo = metadata(file_id)
         if (
-            not photo.mimeType.startswith("image/")
+            not (photo.is_video() if video else photo.mimeType.startswith("image/"))
             or not checksum
             or photo.md5Checksum != checksum
         ):
@@ -181,7 +252,6 @@ class Drive:
             if node.mimeType != FOLDER:
                 raise DriveError("outside_folder")
             seen.add(node.id)
-        self._photos[file_id] = photo
         return photo
 
     def read_photo(self, file_id: str, *, transport: "Drive | None" = None) -> bytes:
