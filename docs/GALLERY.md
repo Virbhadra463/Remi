@@ -16,6 +16,10 @@ While browsing, Remi refreshes Drive permissions and revisions in the background
 
 ## Review matches
 
+Opening a suggestion starts loading the enlarged photo and queues up to 12 more in the same review group. Remi shows the grid thumbnail while the larger image arrives. The face outline and **Yes** and **No** controls become available after decoding. You can **Skip** sooner. If a photo fails, use **Retry preview**.
+
+Remi adjusts the queue after each answer. Three previews can load at once, so moving quickly on a slow connection can still leave a wait. Preloading uses Drive bandwidth even for photos you never open. Closing the dialog drops its in-memory previews and cancels outstanding browser requests.
+
 Open a suggestion in **Matches** and check the highlighted face. **Yes** confirms it. **No** rejects that face, so another person in the same photo may appear for review. Both refine this search. **Skip** advances without changing rankings. Use **Undo** on the same screen to reverse the last answer.
 
 After confirming a face, choose **Find nearby photos** to check for missed shots within 90 seconds. These suggestions have no face box. Check the whole photo, especially when camera clocks differ. A new selfie, deleting the reference or stopping the server clears feedback.

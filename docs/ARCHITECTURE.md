@@ -14,6 +14,10 @@ api/main.py owns the application. tests/ checks the API contract and tracker inv
 
 See [Drive setup](DRIVE.md). api/check_drive.py loads server-only settings and creates a read-only Google session. api/drive.py validates paginated responses, traverses ordinary folders and limits media reads to IDs from a successful scan. No public endpoints or background triggers. A scan is a point-in-time allowlist. Revalidate membership before serving future user requests.
 
+## Review previews
+
+The review dialog owns a browser queue with the current photo and up to twelve distinct following candidates in review order. It uses the authenticated enlarged preview route with live Drive checks and a maximum of three concurrent requests. The queue reuses in-flight and decoded images by opaque photo key, including when feedback changes the selected face on the same photo. The face outline uses the enlarged image dimensions. Closing the dialog or dropping a candidate aborts the browser fetch and releases the object URL. A queued preview older than two minutes is refreshed when promoted.
+
 ## Local original downloads
 
 POST /api/download accepts 1 to 10,000 unique opaque keys and an archive flag. The loopback organizer catalog authorizes the entire selection before streaming. Each original requires fresh Drive ancestry and revision checks plus media size and checksum verification. ZIP entries use original bytes with portable filenames. The ZIP comment reports missing counts at the end of the stream. The browser checks this marker before completing the save. Friend access remains a release prerequisite.

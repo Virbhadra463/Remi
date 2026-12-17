@@ -4,6 +4,10 @@
 
 Review the completed batch in the private gallery with a consented selfie. Check a highlighted group shot and the saved original before signing off recognition accuracy.
 
+## Rolling review previews
+
+Windows baseline passed 46 tests. Headless Chrome verified the first thumbnail, 12-photo lookahead, three-request ceiling, updated rankings, reuse, retry and URL cleanup. Inspected the phone-size review dialog. In a separate Chrome session with real Drive images and simulated review actions, the first thumbnail appeared in 48 ms, first enlargement in 27.97 s and five preloaded transitions took 32–91 ms each. Nine of 13 transfers had finished at 100 seconds. The queue cannot eliminate waiting on a slow connection. No face search or real feedback was recorded by this check.
+
 ## Persistent thumbnails
 
 All 2,498 indexed revisions matched the Drive listing. A 12-photo pilot and 2,486-photo backfill succeeded. Verified all JPEGs, exact key coverage, SQLite integrity and a repeat run with zero pending. Local preview storage uses 31.7 MiB. Read-only index verification found 3,100 faces and zero pending or failed images. No new recognition run or publication.

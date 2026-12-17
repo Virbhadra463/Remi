@@ -204,6 +204,23 @@
     "testedAt": "2026-12-16T12:12:23.771376+00:00"
   },
   {
+    "id": "F05-preload",
+    "phase": 4,
+    "title": "Rolling review previews",
+    "dependencies": ["F04-disk"],
+    "acceptanceCriteria": [
+      "Prioritize the current review image and preload up to twelve following photos in the same review group. Reuse ready and in-flight images and follow reranking.",
+      "Only enable face decisions on an enlarged image. Test early thumbnail display, bounded requests, failure recovery and cleanup on close."
+    ],
+    "verificationCommands": ["npm run verify", "uv run --locked python -m scripts.check_gallery"],
+    "status": "passed",
+    "evidence": [
+      "Chrome verified the held first preview, twelve queued images, reuse, reranking, retry and cleanup. Face geometry checked at mobile and desktop widths.",
+      "A simulated review list using real Drive previews showed the first thumbnail in 48 ms and five warmed transitions in 32–91 ms. On that run nine transfers completed within 100 s."
+    ],
+    "testedAt": "2026-12-17T11:21:00+05:30"
+  },
+  {
     "id": "F05",
     "phase": 4,
     "title": "Verification",
