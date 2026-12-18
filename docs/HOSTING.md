@@ -22,8 +22,8 @@ Index manually on the organizer PC. Run `uv run --locked python -m api.hosted --
 
 ## Trusted browsers
 
-On a private browser, tick **Remember me for 30 days** before Google sign-in. Upload a selfie once and agree to face matching. Returning to this browser restores the signed-in account and shows **View my matches**. Remi discards the original selfie. The saved reference and optional outfit preference expire 30 days from sign-in. Feedback and confirmations stay in session memory. Anyone using that browser profile can access the album during this period.
+Google sign-in automatically remembers this browser for 30 days. Upload a selfie once and agree to face matching. Returning to this browser restores the signed-in account and shows **View my matches**. Remi discards the original selfie. The saved reference and optional outfit preference expire 30 days from sign-in. Feedback and confirmations stay in session memory. Anyone using that browser profile can access the album during this period.
 
 **Delete my face reference** clears the saved reference and feedback while keeping you signed in. **Sign out** revokes the device and clears its reference. A fresh Google sign-in replaces any prior device for that account. Closing the tab or clearing cookies alone does not delete server data. Expired records are inaccessible and removed on startup or hourly while running. Saved downloads remain on your device.
 
-Leave the box unchecked on shared computers. That keeps the one-hour session and face reference in memory only. Reloading then requires Google sign-in. Render needs write access to the dedicated Turso database for trusted browsers. This requires no additional credentials on Vercel. Test with `uv run --locked python -m scripts.check_invitation` after a production build.
+On shared devices, sign out before leaving. Render needs write access to the dedicated Turso database for trusted browsers. This requires no additional credentials on Vercel. Test with `uv run --locked python -m scripts.check_invitation` after a production build.

@@ -21,6 +21,8 @@ global.fetch = async (input, options) => {
     body.remember &&
     body.credential === "test"
   ) {
+    if (body.nonce === "n".repeat(43))
+      return new Response(null, { status: 403 });
     active = true;
     return Response.json({ token, device });
   }

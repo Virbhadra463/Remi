@@ -91,7 +91,7 @@ See the [indexing guide](docs/INDEXING.md) for pause behavior, supported formats
 | Original photos | Google Drive. Remi reads them on demand. Downloads you choose to save create local copies and may include location metadata. |
 | Small gallery previews | `data/thumbnails.sqlite3` on the organizer’s PC. This **unencrypted** cache survives restarts. See [thumbnail access and removal](docs/INDEXING.md#persistent-thumbnails). |
 | Face embeddings, face boxes, file IDs, checksums and batch progress | `data/remi.sqlite3` on the organizer’s PC. This local database is **unencrypted**. |
-| Search reference and feedback | Session memory by default. [Trusted browsers](docs/HOSTING.md#trusted-browsers) can save the encrypted face reference for up to 30 days. Feedback stays in memory. |
+| Search reference and feedback | Hosted sign-in [remembers this browser](docs/HOSTING.md#trusted-browsers) for 30 days and saves the encrypted face reference after selfie consent. Feedback stays in memory. |
 | Optional encrypted snapshot | Turso, only after explicit manual publication with consent for hosted storage. There is no automatic sync. |
 
 Keep the index, credentials, encryption keys and personal photos out of Git. Treat face matches as suggestions and review them before sharing. Google Drive sharing works independently of Remi.

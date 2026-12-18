@@ -6,7 +6,7 @@ After confirming consent, run the [optional outfit scan](docs/INDEXING.md#option
 
 ## Trusted browsers
 
-F12 adds optional 30-day sign-in and encrypted reference restoration. The full suite passed 59 tests. Chrome passed mocked hosted sign-in, tab close and reopen, deletion and logout. Synthetic Turso storage round-tripped and was removed. The local gallery camera timed out in Chrome and passed in Edge. Real Google account testing remains with invited users.
+F12 now remembers hosted sign-in automatically for 30 days. Chrome verified no checkbox, automatic cookie creation, encrypted-reference consent, reopening and sign-out with mock Google authentication. The full suite passed 59 tests. Chrome passed mocked hosted sign-in, tab close and reopen, deletion and logout. Synthetic Turso storage round-tripped and was removed. The local gallery camera timed out in Chrome and passed in Edge. Real Google account testing remains with invited users.
 
 ## Outfit suggestions
 

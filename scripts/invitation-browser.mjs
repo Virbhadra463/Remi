@@ -27,7 +27,7 @@ try {
     if (path === "/api/challenge")
       return route.fulfill({
         json: {
-          nonce: "n".repeat(43),
+          nonce: (allowed ? "y" : "n").repeat(43),
           client: "test",
           registration: allowed ? "open" : "invite",
         },
@@ -70,9 +70,8 @@ try {
   await expect(login).toBeVisible();
   if (process.env.REMI_SCREENSHOTS)
     await page.screenshot({ path: "data/invitation.png" });
-  const choice = page.getByLabel(/Remember me for 30 days/);
-  await expect(choice).not.toBeChecked();
-  await choice.check();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByText(/stays signed in for 30 days/)).toBeVisible();
   await login.click();
   const upload = page.getByText("Upload your selfie");
   await expect(upload).toBeVisible();

@@ -23,9 +23,7 @@ type Identity = {
 
 export function Invitation({ origin }: { origin: string }) {
   const button = useRef<HTMLDivElement>(null);
-  const remember = useRef<HTMLInputElement>(null);
   const [trusted, setTrusted] = useState(false);
-  const [showChoice, choose] = useState(false);
   const [ready, unlock] = useState(false);
   const [message, say] = useState(
     origin
@@ -79,7 +77,7 @@ export function Invitation({ origin }: { origin: string }) {
           nonce,
           callback: async ({ credential }) => {
             try {
-              const persist = remember.current?.checked === true;
+              const persist = saved.status === 204;
               const login = await fetch(
                 persist ? "/device-session" : origin + "/api/session",
                 {
@@ -116,7 +114,7 @@ export function Invitation({ origin }: { origin: string }) {
             ? "Sign in with Google to browse and download the trip photos."
             : "Use the Google account your trip organizer invited.",
         );
-        choose(saved.status !== 404);
+        setTrusted(saved.status === 204);
         identity.renderButton(button.current, {
           theme: "outline",
           size: "large",
@@ -150,19 +148,13 @@ export function Invitation({ origin }: { origin: string }) {
             <em>memories.</em>
           </h1>
           <p role="status">{message}</p>
-          {showChoice && !retry && (
-            <label className="consent trustedDevice">
-              <input type="checkbox" ref={remember} />
-              <span>
-                Remember me for 30 days{" "}
-                <small>
-                  Keep me signed in and save my encrypted face reference for
-                  this browser. Use only on a private device.
-                </small>
-              </span>
-            </label>
-          )}
           <div ref={button} />
+          {trusted && !retry && (
+            <small className="trustedDevice">
+              This browser stays signed in for 30 days. Sign out on shared
+              devices.
+            </small>
+          )}
           {retry && (
             <button onClick={() => location.reload()}>Try again</button>
           )}
