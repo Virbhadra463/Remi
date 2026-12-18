@@ -35,6 +35,14 @@
 - Require consent before biometric processing and enforce access server-side.
 - Ask before significant architecture or scope changes.
 
+## Performance
+**Going forward, I'll treat performance as a core requirement for Remi.**
+
+- Measure the user-visible bottleneck before optimizing. Compare the same workload before and after, including time to first result and completion time where relevant.
+- Parallelize independent work safely. Bound concurrency, memory and bandwidth across users. Avoid redundant transfers, decoding, database queries and UI updates.
+- Use caching and prefetching where they improve measured performance. Preserve access checks, freshness, privacy and original quality.
+- Account for mobile devices and free hosting limits. Record benchmark conditions, tradeoffs and untested cases. Distinguish measured results from estimates.
+
 ## Verification
 - Add the feature-specific test listed in the tracker as part of each feature.
 - During development, run the smallest relevant checks for each change, such as a focused pytest file, lint on edited files or a TypeScript check.
