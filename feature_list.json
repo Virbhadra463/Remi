@@ -352,9 +352,9 @@
     "dependencies": ["F09"],
     "acceptanceCriteria": ["Verify local outfit extraction and opt-in incremental scans. Use strong faces as references, reject conflicting evidence and keep clothing suggestions separate, reviewable and downloadable."],
     "verificationCommands": ["uv run --locked python -m scripts.check_outfits", "npm run verify", "uv run --locked python -m scripts.check_gallery"],
-    "status": "in_progress",
-    "evidence": [],
-    "testedAt": null
+    "status": "passed",
+    "evidence": ["Public sample benchmark found two people at each quarter turn. 57 tests passed including opt-in scans, resume, rejection, conflict checks, deletion and legacy indexes. Chrome exercised the optional checkbox and highlighted outfit review. Trip accuracy awaits organizer consent and sampling."],
+    "testedAt": "2026-12-18T09:39:10Z"
   },
   {
     "id": "F07",

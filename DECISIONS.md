@@ -95,3 +95,9 @@ Keep older records usable and make the four-pass recheck opt-in to avoid a surpr
 ## 2026-12-18 | Video viewing
 
 Use a direct new-tab Drive link per authorized clip to avoid sending entire originals through Render for playback. This exposes shareable file links to album members. Drive governs access outside Remi. Keep the download relay for deliberate saves and ZIPs.
+
+## 2026-12-18 | Optional clothing suggestions
+
+Use organizer-only [YOLOX Nano](https://github.com/Megvii-BaseDetection/YOLOX) (Apache 2.0) and [OSNet x0.25 ONNX](https://huggingface.co/anriha/osnet_x0_25_msmt17) (MIT model card). The [original weights](https://huggingface.co/kaiyangzhou/osnet) also list MIT. CPU inference with the existing OpenCV runtime avoids a separate GPU installation. Pinned downloads are optional. Keep the local database private and include new tables in the existing encrypted manual snapshot.
+
+Require separate organizer and search consent. Use a strong raw face score or manual face confirmation and an unambiguous person box as the reference. Compare appearance and two clothing colour histograms. Exclude visible faces on candidate bodies and conflicting known days. Nearby timestamps and matching folders add support. Limit the separate list to 48 photos. Clothing alone cannot train the face ranking, start a chain of confirmations or anchor time suggestions. Thresholds are provisional until organizer review.

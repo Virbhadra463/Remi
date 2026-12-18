@@ -2,7 +2,11 @@
 
 ## Next Steps
 
-The organizer can now run the optional [rotation check](docs/INDEXING.md#rotated-photos), review results and publish the updated snapshot. Friend invitations and [hosted release checks](docs/HOSTING.md) remain open.
+After confirming consent, run the [optional outfit scan](docs/INDEXING.md#optional-outfit-matching) on a 50-photo sample, review results locally, then expand and publish if satisfactory. The rotation check can run in the same pass. Friend invitations and [hosted release checks](docs/HOSTING.md) remain open.
+
+## Outfit suggestions
+
+F11 implemented. The public OpenCV sample yielded two people in each orientation, averaging 1.21 seconds per input on CPU during a build. This does not establish accuracy on real trip photos. The organizer controls, synthetic consent and search scenarios, 57 tests and Chrome gallery checks passed. No trip batch was started or published. The previous snapshot remains compatible. The local init.ps1 warning persists.
 
 ## Rotation and gallery filters
 
