@@ -385,9 +385,9 @@
     "dependencies": ["F06", "F08-videos"],
     "acceptanceCriteria": ["Overlap photo reads without changing access checks, order or original bytes. Bound memory, stop scheduling on cancellation and measure time on the same input. Show download progress."],
     "verificationCommands": ["uv run --locked pytest tests/test_f06.py tests/test_videos.py", "npm run verify", "uv run --locked python -m scripts.check_gallery"],
-    "status": "in_progress",
-    "evidence": [],
-    "testedAt": null
+    "status": "blocked",
+    "evidence": ["F06 remains blocked on earlier F05 signoff. Eight local Drive originals verified in 11.57 to 14.36 seconds versus 30.33 seconds sequentially. Browser progress, unavailable entries, cancellation, fallback and bounded scheduling passed."],
+    "testedAt": "2026-12-18T13:24:00Z"
   },
   {
     "id": "F07",

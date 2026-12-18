@@ -4,6 +4,10 @@
 
 Verify an invited friend can sign in and complete the [hosted release checks](docs/HOSTING.md). The outfit snapshot is published. The organizer can retry the 11 failed transfers separately.
 
+## ZIP performance
+
+Eight real Drive photos (24,167,551 ZIP bytes) processed locally in 30.33 seconds sequentially and 14.36 and 11.57 seconds with four workers. First bytes arrived in 4.04 seconds sequentially and 7.83 and 5.90 seconds in parallel. The ZIP checksums matched. Peak process memory including the in-memory test output was 128 and 135 MiB respectively. These numbers exclude the hosted connection to a friend. A synthetic 300-file run preserved order and bytes. Mobile browser tests verified 50% progress and remaining time. Earlier F05 human signoff remains open.
+
 ## Continuous scrolling
 
 The first Show more click enables automatic loading for photos, match groups and videos in that browser. Only the scrolling preference persists locally. Thumbnails still load near the viewport and downloads use the entire filtered set.

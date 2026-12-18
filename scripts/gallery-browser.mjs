@@ -63,6 +63,7 @@ try {
           keys.map((key, i) => [
             key,
             {
+              size: 2097152,
               date: new Date(Date.UTC(2026, 11, 30 - i)).toISOString(),
               folders:
                 i === 0
@@ -210,7 +211,7 @@ try {
   await expect(page.getByText(/1 unavailable/)).toBeVisible();
   await button("Clear selection").click();
   await button("Select all").click();
-  await expect(page.getByText("50 selected")).toBeVisible();
+  await expect(page.getByText(/50 selected.*100.0 MiB/)).toBeVisible();
   await button("Clear selection").click();
   await button("Open photo 1").click();
   await save("Download original", "trip photo.png");
@@ -282,6 +283,31 @@ try {
     "PK mock Remi missing=0",
   );
   assert.deepEqual(saves.at(-1), { keys: [keys[0]], archive: true });
+  // Hold a synthetic ZIP halfway through the real browser save path.
+  await page.evaluate(() => {
+    const originalFetch = window.fetch;
+    window.fetch = async (...args) => {
+      if (!String(args[0]).endsWith("/download")) return originalFetch(...args);
+      window.fetch = originalFetch;
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            setTimeout(() => controller.enqueue(new Uint8Array(1048576)), 1100);
+            window.finishZip = () => {
+              controller.enqueue(new TextEncoder().encode("Remi missing=0"));
+              controller.close();
+            };
+          },
+        }),
+      );
+    };
+  });
+  await button("Download all (1) · ZIP").click();
+  await expect(page.getByText(/Saving ZIP.*50%.*about .* left/)).toBeVisible();
+  if (process.env.REMI_SCREENSHOTS)
+    await page.screenshot({ path: "data/zip-progress.png" });
+  await page.evaluate(() => window.finishZip());
+  await expect(page.getByText("ZIP ready with 1 original.")).toBeVisible();
   await button("Review photos").click();
   await save("Download original", "trip photo.png");
   await expect(
@@ -443,7 +469,7 @@ try {
     page.locator(".reviewTag").filter({ hasText: "Auto" }),
   ).toHaveCount(15);
   await button("Select confirmed").click();
-  await expect(page.getByText("16 selected", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^16 selected.*32\.0 MiB$/)).toBeVisible();
   await button("Clear selection").click();
   await button("Open Confirmed 2").click();
   await button("No").click();

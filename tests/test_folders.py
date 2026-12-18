@@ -33,6 +33,7 @@ def test_details(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
                 {
                     "id": i,
                     "mimeType": "image/jpeg",
+                    "size": "4096",
                     "md5Checksum": rev,
                     "imageMediaMetadata": {"time": "2026:12:03 09:15:00"},
                     "createdTime": "2026-12-14T00:00:00Z",
@@ -49,6 +50,7 @@ def test_details(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         )
         assert result.status_code == 200
         (info,) = result.json().values()
+        assert info["size"] == 4096
         assert info["date"] == "2026-12-03T09:15:00"
         assert [name for _, name in info["folders"]] == ["Amritsar", "Morning"]
         assert "secret" not in result.text and "nested" not in result.text

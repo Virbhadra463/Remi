@@ -273,6 +273,7 @@ def photos(user: Owner, response: Response) -> list[str]:
 
 
 class MediaInfo(BaseModel):
+    size: int | None = None
     folders: list[tuple[str, str]]
     date: str | None
 
@@ -286,6 +287,7 @@ def media_info(user: bytes, item: Item) -> MediaInfo:
         except ValueError:
             pass
     return MediaInfo(
+        size=item.size,
         folders=[
             (opaque_key(user, "folder:" + key), name) for key, name in item.folder_path
         ],

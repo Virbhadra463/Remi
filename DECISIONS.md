@@ -105,3 +105,7 @@ Require separate organizer and search consent. Use a strong raw face score or ma
 ## 2026-12-18 | Trusted browser
 
 The owner approved a fixed 30-day sign-in and encrypted face reference for a private browser. Hosted Google sign-in now remembers the browser automatically at the owner's request. Show a shared-device sign-out reminder and retain explicit selfie consent. If the device route is missing, keep the one-hour memory-only fallback. A same-origin HttpOnly cookie avoids exposing the persistent credential to page scripts and relying on cross-site cookies. Keep media traffic direct to Render. Store a revocable grant in a separate Turso table so app restarts and album publication preserve it. Save only the face vector and outfit preference for matching. Discard the original image and keep feedback in session memory. A new Google login supersedes the old grant. Deleting the reference retains access. Signing out revokes both.
+
+## 2026-12-18 | ZIP throughput
+
+Use a four-photo rolling window and preserve Drive access, ancestry and checksum checks on every original. Avoid unbounded queues and whole-video buffering on the free server. The window trades some first-file latency for shorter overall transfers. Prefer the size metadata already returned by Drive for approximate progress and throttle updates to avoid repeatedly rendering large galleries. No change to total original byte traffic.

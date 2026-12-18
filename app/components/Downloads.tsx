@@ -1,4 +1,12 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import type { MediaInfo } from "./MediaFilters";
+import {
+  useMemo,
+  useCallback,
+  createContext,
+  useContext,
+  useState,
+  type ReactNode,
+} from "react";
 import { Download, FileArchive } from "lucide-react";
 import { download } from "../download";
 import { Button } from "./Button";
@@ -11,11 +19,11 @@ const Picks = createContext<{
 function useSave(videoName?: string) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
-  async function save(keys: string[], archive: boolean) {
+  async function save(keys: string[], archive: boolean, bytes?: number) {
     setBusy(true);
     setStatus("Preparing download…");
     try {
-      setStatus(await download(keys, archive, setStatus, videoName));
+      setStatus(await download(keys, archive, setStatus, videoName, bytes));
     } catch (e) {
       setStatus(
         e instanceof DOMException && e.name === "AbortError"
@@ -28,7 +36,8 @@ function useSave(videoName?: string) {
       setBusy(false);
     }
   }
-  return { busy, status, save, clear: () => setStatus("") };
+  const clear = useCallback(() => setStatus(""), []);
+  return { busy, status, save, clear };
 }
 
 export function Original({
@@ -63,12 +72,14 @@ export function Pick({ id, label }: { id: string; label: string }) {
 }
 
 export function Downloads({
+  photoInfo,
   videoSizes,
   confirmed = [],
   ids,
   children,
 }: {
   ids: string[];
+  photoInfo?: Record<string, MediaInfo> | null;
   videoSizes?: Map<string, number>;
   confirmed?: string[];
   children: ReactNode;
@@ -77,27 +88,40 @@ export function Downloads({
   const { busy, status, save, clear } = useSave(
     videoSizes ? "Remi.zip" : undefined,
   );
-  const keys = ids.filter((id) => selected.has(id));
-  function toggle(id: string) {
-    if (!busy) clear();
-    const next = new Set(keys);
-    if (!next.delete(id)) next.add(id);
-    set(next);
-  }
+  const keys = useMemo(
+    () => ids.filter((id) => selected.has(id)),
+    [ids, selected],
+  );
+  const batch = keys.length ? keys : ids;
+  const bytes = useMemo(() => {
+    let total = 0;
+    for (const id of batch) {
+      const size = videoSizes?.get(id) ?? photoInfo?.[id]?.size;
+      if (!size || size < 0 || !Number.isSafeInteger(size)) return undefined;
+      total += size;
+    }
+    return total;
+  }, [batch, videoSizes, photoInfo]);
+  // Progress updates should not invalidate every checkbox in a large album.
+  const picks = useMemo(
+    () => ({
+      selected,
+      toggle(id: string) {
+        if (!busy) clear();
+        const next = new Set(keys);
+        if (!next.delete(id)) next.add(id);
+        set(next);
+      },
+    }),
+    [busy, clear, keys, selected],
+  );
   return (
-    <Picks.Provider value={{ selected, toggle }}>
+    <Picks.Provider value={picks}>
       {ids.length > 0 && (
         <div className="saveBar">
           <strong>
             {keys.length ? keys.length + " selected" : "Save originals"}
-            {videoSizes &&
-              " · " +
-                fileSize(
-                  (keys.length ? keys : ids).reduce(
-                    (n, id) => n + (videoSizes.get(id) ?? 0),
-                    0,
-                  ),
-                )}
+            {bytes !== undefined && <> &middot; {fileSize(bytes)}</>}
           </strong>
           <button
             onClick={() => {
@@ -121,7 +145,7 @@ export function Downloads({
           <Button
             variant="outline"
             disabled={busy}
-            onClick={() => save(keys.length ? keys : ids, true)}
+            onClick={() => save(batch, true, bytes)}
           >
             <FileArchive size={18} />{" "}
             {keys.length

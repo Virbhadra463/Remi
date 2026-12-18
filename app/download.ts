@@ -17,6 +17,7 @@ export async function download(
   archive: boolean,
   progress: (text: string) => void,
   videoName?: string,
+  totalBytes?: number,
 ) {
   const picker = (window as Window & { showSaveFilePicker?: Picker })
     .showSaveFilePicker;
@@ -26,6 +27,7 @@ export async function download(
           suggestedName: archive ? "Remi.zip" : videoName!,
         })
       : null;
+  const started = performance.now();
   const response = await api(videoName ? "videos/download" : "download", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -44,14 +46,35 @@ export async function download(
   }
   if (!response.body) throw Error("No ZIP received.");
   let size = 0;
+  const decoder = new TextDecoder();
+  let lastUpdate = -Infinity;
   let tail = "";
   let missing = 0;
   const stream = response.body.pipeThrough(
     new TransformStream<Uint8Array, Uint8Array>({
       transform(chunk, controller) {
         size += chunk.length;
-        progress("Saving ZIP · " + (size / 1048576).toFixed(1) + " MB");
-        tail = (tail + new TextDecoder().decode(chunk.slice(-32))).slice(-32);
+        const now = performance.now();
+        if (now - lastUpdate >= 400) {
+          lastUpdate = now;
+          let message = "Saving ZIP - " + (size / 1048576).toFixed(1) + " MiB";
+          if (totalBytes && size > 0) {
+            // ZIP records add overhead, and missing files may reduce the final size.
+            // Reserve completion for a verified terminal marker and successful save.
+            const percent = Math.min(99, Math.floor((100 * size) / totalBytes));
+            message += " - " + percent + "%";
+            const elapsed = (now - started) / 1000;
+            if (elapsed >= 1 && size >= 262144 && size < totalBytes) {
+              const left = Math.ceil(((totalBytes - size) * elapsed) / size);
+              message +=
+                " - about " +
+                (left < 60 ? left + "s" : Math.ceil(left / 60) + " min") +
+                " left";
+            }
+          }
+          progress(message);
+        }
+        tail = (tail + decoder.decode(chunk.subarray(-32))).slice(-32);
         controller.enqueue(chunk);
       },
       flush() {

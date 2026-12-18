@@ -34,7 +34,7 @@ Open a photo in **Matches** or **All photos** and choose **Download original**. 
 
 Tick the upper-left boxes and choose **Download selected · ZIP**. With no boxes checked, **Download all** includes the entire current view, even photos beyond **Show more**. In Matches this includes uncertain and nearby suggestions. Select specific shots if you only want confirmed ones.
 
-Keep the tab and launcher open until the download finishes. Browsers with a save picker can stream ZIPs directly to disk. Other browsers assemble the download first, so use smaller selections for large albums. Duplicate names receive numbered suffixes. If a photo changed, moved or could not be retrieved, check the missing count and **Unavailable.txt** in the ZIP for positions in the requested list.
+When Drive reports all file sizes, Remi shows the estimated total before download and a percentage while saving. Remaining time is estimated from the transfer so far. Missing files, ZIP headers and changing network speeds can affect it. Keep the tab and launcher open until the download finishes. Browsers with a save picker can stream ZIPs directly to disk. Other browsers assemble the download first, so use smaller selections for large albums. Duplicate names receive numbered suffixes. If a photo changed, moved or could not be retrieved, check the missing count and **Unavailable.txt** in the ZIP for positions in the requested list.
 
 ## Boundaries
 

@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { FolderOpen, ArrowUpDown } from "lucide-react";
 
-export type MediaInfo = { folders: [string, string][]; date: string | null };
+export type MediaInfo = {
+  size?: number | null;
+  folders: [string, string][];
+  date: string | null;
+};
 type Sort = "rank" | "newest" | "oldest";
 
 export function useMediaFilters(

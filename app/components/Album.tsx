@@ -282,6 +282,7 @@ export function Album({
           <Downloads
             key={view + searchId + filters.folder}
             ids={keys}
+            photoInfo={info}
             confirmed={
               view === "matches"
                 ? shown
