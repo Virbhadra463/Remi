@@ -41,6 +41,8 @@ def writer(path: Path) -> Iterator[sqlite3.Connection]:
                     photo TEXT REFERENCES photos(id) ON DELETE CASCADE,
                     x1 REAL, y1 REAL, x2 REAL, y2 REAL, score REAL, vector BLOB NOT NULL);
                 CREATE INDEX IF NOT EXISTS photo_faces ON faces(photo);
+                CREATE TABLE IF NOT EXISTS rotation_checked(
+                    id TEXT PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE);
                 CREATE TABLE IF NOT EXISTS failures(id TEXT PRIMARY KEY);
                 CREATE TABLE IF NOT EXISTS batch(
                     id TEXT PRIMARY KEY, checksum TEXT NOT NULL, model TEXT NOT NULL,
@@ -70,17 +72,24 @@ def plan(
     limit: int | None,
     resume: bool,
     retry: bool = False,
+    revisit: bool = False,
 ) -> tuple[list[str], int]:
     current = {p.id: p.md5Checksum for p in items}
     with db:
         # Only call after a complete listing. Invalidate removed or replaced
         # content even if its replacement later fails or is outside this batch.
         done = set()
+        checked = (
+            {r[0] for r in db.execute("SELECT id FROM rotation_checked")}
+            if revisit
+            else set()
+        )
         for key, checksum, version in db.execute(
             "SELECT id,checksum,model FROM photos"
         ).fetchall():
             if current.get(key) == checksum and model == version:
-                done.add(key)
+                if not revisit or key in checked:
+                    done.add(key)
             else:
                 db.execute("DELETE FROM photos WHERE id=?", (key,))
         if retry:
@@ -111,8 +120,15 @@ def plan(
     ], len(done)
 
 
-def save(db: sqlite3.Connection, key: str, faces: Sequence[Face]) -> None:
+def save(
+    db: sqlite3.Connection, key: str, faces: Sequence[Face], *, rotated: bool = False
+) -> None:
     with db:
+        # Replace only after successful extraction. Failed upgrades keep old matches.
+        db.execute(
+            "DELETE FROM photos WHERE id=? AND EXISTS (SELECT 1 FROM batch WHERE id=? AND outcome IS NULL)",
+            (key, key),
+        )
         db.execute(
             "INSERT INTO photos SELECT id,checksum,model FROM batch WHERE id=? AND outcome IS NULL",
             (key,),
@@ -121,6 +137,8 @@ def save(db: sqlite3.Connection, key: str, faces: Sequence[Face]) -> None:
             "INSERT INTO faces VALUES(?,?,?,?,?,?,?)",
             ((key, *f.box, f.score, f.vector) for f in faces),
         )
+        if rotated:
+            db.execute("INSERT INTO rotation_checked VALUES(?)", (key,))
         db.execute("DELETE FROM failures WHERE id=?", (key,))
         db.execute("UPDATE batch SET outcome='ok' WHERE id=?", (key,))
 

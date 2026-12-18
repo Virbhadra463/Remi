@@ -99,6 +99,7 @@ def run(
     consent: bool,
     resume: bool = False,
     retry: bool = False,
+    revisit: bool = False,
     limit: int | None = 50,
     pause: Event | None = None,
     report: Callable[[Progress], None] | None = None,
@@ -135,7 +136,9 @@ def run(
         emit("scanning")
         items = source.scan().photos
         stats.total = len(items)
-        keys, stats.skipped = plan(db, items, engine.version, limit, resume, retry)
+        keys, stats.skipped = plan(
+            db, items, engine.version, limit, resume, retry, revisit
+        )
         checksums = {item.id: item.md5Checksum for item in items}
         stats.scheduled = len(keys)
         tuning = Adaptive(retry_signal) if adaptive else None
@@ -180,7 +183,7 @@ def run(
                     fail(db, key, stats.last_error)
                     stats.failed += 1
                 else:
-                    save(db, key, faces)
+                    save(db, key, faces, rotated=getattr(engine, "rotations", False))
                     checksum = checksums[key]
                     if on_saved and checksum:
                         on_saved(key, checksum)

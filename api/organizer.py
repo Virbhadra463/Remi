@@ -134,6 +134,16 @@ class Organizer:
             state="disabled",
         )
         self.full.pack(anchor="w", pady=(0, 10))
+        self.revisit = tk.BooleanVar(window)
+        self.recheck = tk.Checkbutton(
+            window,
+            text="Also check older photos for rotated faces (once).",
+            variable=self.revisit,
+            bg=PAPER,
+            fg=INK,
+            font=("Segoe UI", 10),
+        )
+        self.recheck.pack(anchor="w", pady=(0, 10))
         buttons = tk.Frame(window, bg=PAPER)
         buttons.pack(fill="x")
         self.start = tk.Button(
@@ -184,6 +194,12 @@ class Organizer:
                 count = db.execute("SELECT count(*) FROM photos").fetchone()[0]
                 self.status.set(f"{count:,} photos indexed locally")
                 self.expand.set(False)
+                self.revisit.set(False)
+                self.recheck.configure(
+                    state="normal"
+                    if count and not self.resume and not self.failed
+                    else "disabled"
+                )
                 self.full.configure(
                     state="normal"
                     if count and not self.resume and not self.failed
@@ -222,6 +238,7 @@ class Organizer:
         self.check.configure(state="disabled")
         self.controls()
         self.full.configure(state="disabled")
+        self.recheck.configure(state="disabled")
         Thread(
             target=self.work,
             args=(
@@ -229,15 +246,21 @@ class Organizer:
                 None if self.expand.get() else 50,
                 retry,
                 self.connections.get(),
+                self.revisit.get(),
             ),
             daemon=False,
         ).start()
 
     def work(
-        self, resume: bool, limit: int | None, retry: bool, connections: int
+        self,
+        resume: bool,
+        limit: int | None,
+        retry: bool,
+        connections: int,
+        revisit: bool,
     ) -> None:
         try:
-            engine = OpenCVFaces(thumbnails=True)
+            engine = OpenCVFaces(thumbnails=True, rotations=True)
             store = Store(DB)
             with ExitStack() as sessions:
                 drive = connect()
@@ -272,6 +295,7 @@ class Organizer:
                     consent=True,
                     resume=resume,
                     retry=retry,
+                    revisit=revisit,
                     limit=limit,
                     pause=self.pause,
                     report=self.events.put,

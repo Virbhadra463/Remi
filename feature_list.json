@@ -324,6 +324,17 @@
     "testedAt": "2026-12-18T01:11:00+05:30"
   },
   {
+    "id": "F09",
+    "phase": 8,
+    "title": "Rotated face recovery and folder browsing",
+    "dependencies": ["F08-videos"],
+    "acceptanceCriteria": ["Map and deduplicate rotated detections. Revisit existing photos only on explicit request.", "Filter by nested Drive folder and sort both ways, including scoped downloads."],
+    "verificationCommands": ["npm run verify", "uv run --locked python -m scripts.check_gallery"],
+    "status": "in_progress",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
     "id": "F07",
     "phase": 6,
     "title": "Hosted readiness",
