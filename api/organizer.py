@@ -16,8 +16,9 @@ from google.auth.exceptions import GoogleAuthError
 
 from api.adaptive import MAX_READERS
 from api.check_drive import ROOT, connect
+from api.clothing import Outfits
 from api.drive import DriveError
-from api.index_store import IndexStateError, pending, retryable, writer
+from api.index_store import IndexStateError, outfit_batch, pending, retryable, writer
 from api.indexing import Progress, run
 from api.thumbnail_store import Store, identity
 from api.vision import OpenCVFaces
@@ -144,6 +145,18 @@ class Organizer:
             font=("Segoe UI", 10),
         )
         self.recheck.pack(anchor="w", pady=(0, 10))
+        self.outfits = tk.BooleanVar(window)
+        self.outfit_check = tk.Checkbutton(
+            window,
+            text="Enable outfit matching. Everyone pictured agrees to this scan.",
+            variable=self.outfits,
+            command=self.controls,
+            bg=PAPER,
+            fg=INK,
+            font=("Segoe UI", 10),
+        )
+        self.outfit_check.pack(anchor="w", pady=(0, 8))
+        self.saved_outfits = False
         buttons = tk.Frame(window, bg=PAPER)
         buttons.pack(fill="x")
         self.start = tk.Button(
@@ -192,7 +205,21 @@ class Organizer:
                 self.resume = pending(db) > 0
                 self.failed = retryable(db)
                 count = db.execute("SELECT count(*) FROM photos").fetchone()[0]
-                self.status.set(f"{count:,} photos indexed locally")
+                scanned = db.execute("SELECT count(*) FROM outfit_scans").fetchone()[0]
+                self.saved_outfits = outfit_batch(db)
+                self.outfits.set(False)
+                self.outfit_check.configure(
+                    state="disabled"
+                    if self.resume and not self.saved_outfits
+                    else "normal"
+                )
+                self.status.set(
+                    f"{count:,} photos indexed locally ? {scanned:,} checked for outfits"
+                )
+                if self.saved_outfits and (self.resume or self.failed):
+                    self.status.set(
+                        "Confirm outfit consent again to resume or retry this scan."
+                    )
                 self.expand.set(False)
                 self.revisit.set(False)
                 self.recheck.configure(
@@ -218,8 +245,13 @@ class Organizer:
         for mode in self.modes:
             mode.configure(state="disabled" if self.busy else "normal")
         enabled = self.consent.get() and not self.busy
-        self.start.configure(state="normal" if enabled else "disabled")
-        self.retry.configure(state="normal" if enabled and self.failed else "disabled")
+        same = self.saved_outfits == self.outfits.get()
+        self.start.configure(
+            state="normal" if enabled and (not self.resume or same) else "disabled"
+        )
+        self.retry.configure(
+            state="normal" if enabled and self.failed and same else "disabled"
+        )
         self.stop.configure(
             state="normal" if self.busy and not self.pause.is_set() else "disabled"
         )
@@ -239,6 +271,7 @@ class Organizer:
         self.controls()
         self.full.configure(state="disabled")
         self.recheck.configure(state="disabled")
+        self.outfit_check.configure(state="disabled")
         Thread(
             target=self.work,
             args=(
@@ -247,6 +280,7 @@ class Organizer:
                 retry,
                 self.connections.get(),
                 self.revisit.get(),
+                self.outfits.get(),
             ),
             daemon=False,
         ).start()
@@ -258,9 +292,11 @@ class Organizer:
         retry: bool,
         connections: int,
         revisit: bool,
+        outfits: bool,
     ) -> None:
         try:
             engine = OpenCVFaces(thumbnails=True, rotations=True)
+            clothes = Outfits() if outfits else None
             store = Store(DB)
             with ExitStack() as sessions:
                 drive = connect()
@@ -293,6 +329,8 @@ class Organizer:
                     drive,
                     engine,
                     consent=True,
+                    outfit_consent=outfits,
+                    clothing=clothes.read if clothes else None,
                     resume=resume,
                     retry=retry,
                     revisit=revisit,
@@ -359,7 +397,7 @@ class Organizer:
                     else f"{done} of {event.scheduled}   /   {event.skipped} unchanged"
                 )
                 self.stats.set(
-                    f"{event.state.title()}   ·   {event.indexed} indexed   ·   {event.faces} faces   ·   {event.failed} failed   {event.last_error}"
+                    f"{event.state.title()}   ·   {event.indexed} indexed   ·   {event.faces} faces ? {event.outfits} outfits   ·   {event.failed} failed   {event.last_error}"
                 )
                 cpu = (
                     100

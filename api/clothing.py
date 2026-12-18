@@ -1,23 +1,17 @@
 """Organizer-only full-body detection and clothing descriptors."""
 
-from dataclasses import dataclass
-
 import cv2
 import numpy as np
 from numpy.typing import NDArray
 
+from api.decoding import decode
+from api.index_store import Clothing
+from api.indexing import ImageError
 from api.outfit_models import verified
 from api.vision import Box, original_box, overlaps
 
 Frame = NDArray[np.uint8]
 SIDE = 416
-
-
-@dataclass(frozen=True)
-class Clothing:
-    box: Box
-    turns: int
-    vector: bytes
 
 
 def colour(part: Frame) -> NDArray[np.float32]:
@@ -41,6 +35,12 @@ class Outfits:
                 np.stack((x, y, np.full_like(x, step)), axis=-1).reshape(-1, 3)
             )
         self.grid = np.concatenate(grids).astype(np.float32)
+
+    def read(self, data: bytes) -> list[Clothing]:
+        try:
+            return self.extract(decode(data))
+        except (ValueError, cv2.error):
+            raise ImageError("outfit_inference_failed") from None
 
     def detect(self, frame: Frame) -> list[tuple[float, Box]]:
         h, w = frame.shape[:2]

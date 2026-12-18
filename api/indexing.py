@@ -14,6 +14,7 @@ from typing import Protocol
 from api.adaptive import MAX_READERS, Adaptive
 from api.drive import DriveError, Inventory
 from api.index_store import (
+    Clothing,
     Face,
     IndexStateError,
     fail,
@@ -84,6 +85,7 @@ class Progress:
     scheduled: int = 0
     indexed: int = 0
     failed: int = 0
+    outfits: int = 0
     faces: int = 0
     last_error: str = ""
     seconds: float = 0
@@ -97,6 +99,8 @@ def run(
     engine: Extractor,
     *,
     consent: bool,
+    outfit_consent: bool = False,
+    clothing: Callable[[bytes], Sequence[Clothing]] | None = None,
     resume: bool = False,
     retry: bool = False,
     revisit: bool = False,
@@ -108,6 +112,8 @@ def run(
     retry_signal: Event | None = None,
     on_saved: Callable[[str, str], None] | None = None,
 ) -> Progress:
+    if clothing is not None and not outfit_consent:
+        raise IndexStateError("outfit_consent_required")
     if not consent:
         raise IndexStateError("consent_required")
     if len(extra_readers) > (MAX_READERS - 1 if adaptive else 3):
@@ -137,8 +143,23 @@ def run(
         items = source.scan().photos
         stats.total = len(items)
         keys, stats.skipped = plan(
-            db, items, engine.version, limit, resume, retry, revisit
+            db,
+            items,
+            engine.version,
+            limit,
+            resume,
+            retry,
+            revisit,
+            clothing is not None,
         )
+        metadata = {i.id: i for i in items}
+        keep_faces = (
+            {r[0] for r in db.execute("SELECT id FROM photos")} if clothing else set()
+        )
+        if revisit or resume or retry:
+            keep_faces.intersection_update(
+                r[0] for r in db.execute("SELECT id FROM rotation_checked")
+            )
         checksums = {item.id: item.md5Checksum for item in items}
         stats.scheduled = len(keys)
         tuning = Adaptive(retry_signal) if adaptive else None
@@ -175,7 +196,8 @@ def run(
                     if stop.is_set():
                         break
                     try:
-                        faces = engine.extract(data)
+                        faces = None if key in keep_faces else engine.extract(data)
+                        people = clothing(data) if clothing else None
                     finally:
                         del data
                 except (DriveError, ImageError) as exc:
@@ -183,12 +205,20 @@ def run(
                     fail(db, key, stats.last_error)
                     stats.failed += 1
                 else:
-                    save(db, key, faces, rotated=getattr(engine, "rotations", False))
+                    save(
+                        db,
+                        key,
+                        faces,
+                        rotated=getattr(engine, "rotations", False),
+                        clothing=people,
+                        item=metadata[key],
+                    )
                     checksum = checksums[key]
-                    if on_saved and checksum:
+                    if on_saved and checksum and faces is not None:
                         on_saved(key, checksum)
                     stats.indexed += 1
-                    stats.faces += len(faces)
+                    stats.faces += len(faces or ())
+                    stats.outfits += len(people or ())
                 if tuning:
                     tuning.observe()
                     stats.target = tuning.limit
