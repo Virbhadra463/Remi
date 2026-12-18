@@ -362,7 +362,7 @@ export function Album({
             onClick={async () => {
               try {
                 if (trusted) {
-                  const res = await fetch("/api/device", {
+                  const res = await fetch("/device-session", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ action: "logout" }),

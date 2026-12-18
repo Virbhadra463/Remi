@@ -44,7 +44,7 @@ export function Invitation({ origin }: { origin: string }) {
       button.current?.replaceChildren();
     }
     async function start() {
-      const saved = await fetch("/api/device", {
+      const saved = await fetch("/device-session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "restore" }),
@@ -60,7 +60,7 @@ export function Invitation({ origin }: { origin: string }) {
         unlock(true);
         return;
       }
-      if (saved.status !== 204) throw Error();
+      if (saved.status !== 204 && saved.status !== 404) throw Error();
       const res = await fetch(origin + "/api/challenge", {
         method: "POST",
         redirect: "error",
@@ -81,7 +81,7 @@ export function Invitation({ origin }: { origin: string }) {
             try {
               const persist = remember.current?.checked === true;
               const login = await fetch(
-                persist ? "/api/device" : origin + "/api/session",
+                persist ? "/device-session" : origin + "/api/session",
                 {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
@@ -116,7 +116,7 @@ export function Invitation({ origin }: { origin: string }) {
             ? "Sign in with Google to browse and download the trip photos."
             : "Use the Google account your trip organizer invited.",
         );
-        choose(true);
+        choose(saved.status !== 404);
         identity.renderButton(button.current, {
           theme: "outline",
           size: "large",
