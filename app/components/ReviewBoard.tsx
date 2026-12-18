@@ -12,6 +12,7 @@ import { api, type Match } from "../service";
 import { Photo, ReviewImage } from "./Photo";
 import { LOOKAHEAD, useReviewPreview } from "../reviewPreviews";
 import { Original, Pick } from "./Downloads";
+import { ShowMore } from "./ShowMore";
 import { Button } from "./Button";
 
 type Answer = "yes" | "no" | "skip" | "undo";
@@ -337,11 +338,7 @@ export function ReviewBoard({ hits, update, checks, onCheck, scope }: Props) {
                 </article>
               ))}
             </div>
-            {items.length > limit && (
-              <Button className="more" onClick={() => expand((n) => n + 24)}>
-                Show more
-              </Button>
-            )}
+            {items.length > limit && <ShowMore limit={limit} expand={expand} />}
           </section>
         );
       })}

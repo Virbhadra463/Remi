@@ -368,6 +368,17 @@
     "testedAt": "2026-12-18T09:57:51Z"
   },
   {
+    "id": "F13-scroll",
+    "phase": 9,
+    "title": "Continuous scrolling after one click",
+    "dependencies": ["F09"],
+    "acceptanceCriteria": ["Show more is needed only once for photos, matches and videos. Continue loading as the user scrolls and remember the choice across reloads."],
+    "verificationCommands": ["npm run verify", "uv run --locked python -m scripts.check_gallery"],
+    "status": "passed",
+    "evidence": ["60 tests passed. Browser verified one click, automatic scrolling after reload and 125 synthetic video tiles over repeated scrolls with no further button."],
+    "testedAt": "2026-12-18T13:04:20Z"
+  },
+  {
     "id": "F07",
     "phase": 6,
     "title": "Hosted readiness",

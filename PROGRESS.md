@@ -4,6 +4,10 @@
 
 Verify an invited friend can sign in and complete the [hosted release checks](docs/HOSTING.md). The outfit snapshot is published. The organizer can retry the 11 failed transfers separately.
 
+## Continuous scrolling
+
+The first Show more click enables automatic loading for photos, match groups and videos in that browser. Only the scrolling preference persists locally. Thumbnails still load near the viewport and downloads use the entire filtered set.
+
 ## Friend invitations
 
 Numbered Render lists extend the existing invitation list without exposing or replacing earlier addresses. No personal addresses belong in Git.

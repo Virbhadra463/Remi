@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, Film, RefreshCw } from "lucide-react";
 import { api } from "../service";
+import { ShowMore } from "./ShowMore";
 import { Button } from "./Button";
 import { useMediaFilters, type MediaInfo } from "./MediaFilters";
 import { Downloads, Original, Pick, fileSize } from "./Downloads";
@@ -157,11 +158,7 @@ export function Videos({ back }: { back: () => void }) {
             );
           })}
         </div>
-        {clips.length > limit && (
-          <Button className="more" onClick={() => show((n) => n + 24)}>
-            Show more
-          </Button>
-        )}
+        {clips.length > limit && <ShowMore limit={limit} expand={show} />}
       </Downloads>
     </section>
   );

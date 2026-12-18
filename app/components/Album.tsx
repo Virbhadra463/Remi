@@ -17,6 +17,7 @@ import { Photo } from "./Photo";
 import { Downloads, Original, Pick } from "./Downloads";
 import { ReviewBoard } from "./ReviewBoard";
 import { Landscape } from "./Landscape";
+import { ShowMore } from "./ShowMore";
 import { Button } from "./Button";
 import { Selfie } from "./Selfie";
 import { Videos } from "./Videos";
@@ -325,12 +326,7 @@ export function Album({
                   ))}
                 </div>
                 {limit < keys.length && (
-                  <Button
-                    className="more"
-                    onClick={() => setLimit((l) => l + 24)}
-                  >
-                    Show more <ArrowRight size={17} />
-                  </Button>
+                  <ShowMore limit={limit} expand={setLimit} />
                 )}
               </>
             )}

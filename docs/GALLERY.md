@@ -2,7 +2,7 @@
 
 Double-click **Remi-Gallery.cmd** from the project folder after initialization. Keep the launcher open. It starts FastAPI and Next.js on temporary loopback ports and opens the local album in your default browser. Use Ctrl+C in the launcher to stop. Reopen the launcher if the session expires. Do not share the startup URL.
 
-- **All photos** lists indexed photos, including photos without detected faces. Scroll for previews and use Show more to load another page. Choose any photo to enlarge it. Use the previous and next controls or arrow keys. Escape closes the viewer.
+- **All photos** lists indexed photos, including photos without detected faces. Click **Show more** once to enable continuous scrolling for photos, matches and videos. This browser remembers the preference across visits when local storage is available. Choose any photo to enlarge it. Use the previous and next controls or arrow keys. Escape closes the viewer.
 - **Upload your selfie** accepts a photo up to 12 MiB or a playable local video up to 80 MiB. HEIC previews depend on browser support. The backend can decode HEIC even if the browser cannot preview it.
 - **Record a short video** requests camera access after you start recording. Three seconds of silent video stay in the browser. Pause to select a frame. Only the selected frame is sent for local matching after consent.
 - **Matches** contains ranked candidates. Choose **Delete my face reference** to remove the in-memory reference. Closing a tab alone does not clear server memory. Stopping the server does.

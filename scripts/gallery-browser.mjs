@@ -221,8 +221,15 @@ try {
   await expect(page.getByText("2 / 50")).toBeVisible();
   await page.keyboard.press("Escape");
   await button("Show more").click();
-  await button("Show more").click();
+  await expect(button("Show more")).toHaveCount(0);
   await expect(page.locator("article")).toHaveCount(50);
+  await page.reload();
+  await page.getByRole("button", { name: /All photos/ }).click();
+  await expect(button("Open photo 24")).toBeVisible();
+  await expect(button("Show more")).toHaveCount(0);
+  await button("Open photo 24").scrollIntoViewIfNeeded();
+  await expect(button("Open photo 50")).toBeVisible();
+  await expect(button("Show more")).toHaveCount(0);
   const folders = page.getByLabel("Drive folder", { exact: true });
   const order = page.getByLabel("Sort order", { exact: true });
   await folders.selectOption("city");
@@ -531,6 +538,27 @@ try {
   await expect
     .poll(() => saves.at(-1))
     .toEqual({ archive: true, keys: keys.slice(0, 3) });
+  await page.route("**/api/remi/videos", (route) =>
+    route.fulfill({
+      json: Array.from({ length: 125 }, (_, i) => ({
+        name: "Clip" + i + ".MP4",
+        key: i.toString(16).padStart(64, "0"),
+        duration: null,
+        size: 1000,
+        info: { folders: [], date: null },
+        drive_url: "https://drive.google.com/file/d/mock" + i + "/view",
+      })),
+    }),
+  );
+  await button("Refresh").click();
+  const clips = page.locator(".clips article");
+  for (const count of [24, 72, 120, 125]) {
+    await expect(clips).toHaveCount(count);
+    await expect(button("Show more")).toHaveCount(0);
+    await clips.last().scrollIntoViewIfNeeded();
+  }
+  if (process.env.REMI_SCREENSHOTS)
+    await page.screenshot({ path: "data/continuous.png" });
   assert.deepEqual(errors, []);
   console.log(
     "PASS responsive gallery, camera, consent, review geometry, 12-photo preload, reranking, retry and cleanup",
