@@ -16,6 +16,7 @@ import { Button } from "./Button";
 
 type Answer = "yes" | "no" | "skip" | "undo";
 type Props = {
+  scope: (items: Match[]) => Match[];
   hits: Match[];
   update: (data: Match[]) => void;
   checks: number;
@@ -146,7 +147,7 @@ function ReviewDialog({
   );
 }
 
-export function ReviewBoard({ hits, update, checks, onCheck }: Props) {
+export function ReviewBoard({ hits, update, checks, onCheck, scope }: Props) {
   const [selected, select] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [notice, say] = useState("");
@@ -196,8 +197,9 @@ export function ReviewBoard({ hits, update, checks, onCheck }: Props) {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ answer, review_key: key }),
             });
-      const next: Match[] = await res.json();
-      update(next);
+      const result: Match[] = await res.json();
+      update(result);
+      const next = scope(result);
       if (answer === "nearby") {
         const count = next.filter((h) => h.kind === "nearby").length;
         say(

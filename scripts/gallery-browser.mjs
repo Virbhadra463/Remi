@@ -55,12 +55,37 @@ try {
   await page.route("**/api/remi/**", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
+    if (url.pathname.endsWith("/photos/details")) {
+      return route.fulfill({
+        json: Object.fromEntries(
+          keys.map((key, i) => [
+            key,
+            {
+              date: new Date(Date.UTC(2026, 11, 30 - i)).toISOString(),
+              folders:
+                i === 0
+                  ? [["city", "Amritsar"]]
+                  : i === 2
+                    ? [
+                        ["city", "Amritsar"],
+                        ["park", "Park"],
+                      ]
+                    : [["other", "Other"]],
+            },
+          ]),
+        ),
+      });
+    }
     if (url.pathname.endsWith("/videos"))
       return route.fulfill({
         json: ["Trip.MOV", "Trail.MP4", "Trail.LRF"].map((name, i) => ({
           name,
           key: keys[i],
           duration: 65000,
+          info: {
+            folders: i === 1 ? [["city", "Amritsar"]] : [],
+            date: new Date(Date.UTC(2026, 11, 30 - i)).toISOString(),
+          },
           size: 50000000,
           mime: "video/mp4",
         })),
@@ -183,6 +208,25 @@ try {
   await button("Show more").click();
   await button("Show more").click();
   await expect(page.locator("article")).toHaveCount(50);
+  const folders = page.getByLabel("Drive folder", { exact: true });
+  const order = page.getByLabel("Sort order", { exact: true });
+  await folders.selectOption("city");
+  await expect(page.locator("article")).toHaveCount(2);
+  await order.selectOption("oldest");
+  await save("Download all (2) · ZIP", "Remi.zip");
+  assert.deepEqual(saves.at(-1), { keys: [keys[2], keys[0]], archive: true });
+  if (process.env.REMI_SCREENSHOTS)
+    await page.screenshot({ path: "data/filters.png" });
+  await button("Open photo 1").click();
+  await save("Download original", "trip photo.png");
+  assert.deepEqual(saves.at(-1), { keys: [keys[2]], archive: false });
+  await page.keyboard.press("Escape");
+  await order.selectOption("newest");
+  await save("Download all (2) · ZIP", "Remi.zip");
+  assert.deepEqual(saves.at(-1), { keys: [keys[0], keys[2]], archive: true });
+  await folders.selectOption("park");
+  await expect(page.locator("article")).toHaveCount(1);
+  await folders.selectOption("");
   await button("New selfie").click();
   await page
     .locator("input[type=file]")
@@ -192,6 +236,10 @@ try {
   await button("Find my photos").click();
   await expect(page.locator("article")).toHaveCount(1);
   assert(posted);
+  await expect(order).toHaveValue("rank");
+  await folders.selectOption("other");
+  await expect(page.locator("article")).toHaveCount(0);
+  await folders.selectOption("");
   await page.evaluate(() => {
     Object.defineProperty(window, "showSaveFilePicker", {
       value: async () => ({
@@ -416,6 +464,16 @@ try {
     if (process.env.REMI_SCREENSHOTS)
       await page.screenshot({ path: "data/videos" + width + ".png" });
   }
+  await folders.selectOption("city");
+  await expect(page.locator(".clips article")).toHaveCount(1);
+  await expect(button("Play Trail.MP4")).toBeVisible();
+  await folders.selectOption("");
+  await order.selectOption("oldest");
+  await expect(page.locator(".clipFrame button").first()).toHaveAttribute(
+    "aria-label",
+    "Play Trail.LRF",
+  );
+  await order.selectOption("newest");
   await button("Play Trip.MOV").click();
   await expect(page.getByText(/Preview unavailable. Download/)).toBeVisible();
   await button("Close video").click();

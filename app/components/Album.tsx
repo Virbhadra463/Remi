@@ -20,6 +20,7 @@ import { Landscape } from "./Landscape";
 import { Button } from "./Button";
 import { Selfie } from "./Selfie";
 import { Videos } from "./Videos";
+import { useMediaFilters, type MediaInfo } from "./MediaFilters";
 import { api, access, type Match } from "../service";
 import { primeThumbnails } from "../thumbnails";
 
@@ -89,7 +90,15 @@ export function Album({
   const [hits, setHits] = useState<Match[] | null>(null);
   const [checks, setChecks] = useState(0);
   const [mode, setMode] = useState<"upload" | "camera" | null>(null);
-  const [open, select] = useState<number | null>(null);
+  const [open, select] = useState<{ index: number; keys: string[] } | null>(
+    null,
+  );
+  const [info, setInfo] = useState<Record<string, MediaInfo> | null>(null);
+  const [detailsFailed, setDetailsFailed] = useState(false);
+  const [retry, reload] = useState(0);
+  const allFilters = useMediaFilters(info ?? {});
+  const matchFilters = useMediaFilters(info ?? {}, true);
+  const filters = view === "matches" ? matchFilters : allFilters;
   const [error, warn] = useState("");
   const [loading, setLoading] = useState(true);
   const [limit, setLimit] = useState(24);
@@ -126,6 +135,19 @@ export function Album({
       active = false;
     };
   }, []);
+  useEffect(() => {
+    if (!all.length) return;
+    const abort = new AbortController();
+    api("photos/details", { signal: abort.signal })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!abort.signal.aborted) setInfo(data);
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setDetailsFailed(true);
+      });
+    return () => abort.abort();
+  }, [all, retry]);
   async function forget() {
     try {
       await api("search", { method: "DELETE" });
@@ -135,7 +157,12 @@ export function Album({
       warn("Couldn’t remove the reference. Please try again.");
     }
   }
-  const keys = view === "matches" ? (hits ?? []).map((h) => h.photo_key) : all;
+  const scope = (data: Match[]) => matchFilters.apply(data, (m) => m.photo_key);
+  const shown = scope(hits ?? []);
+  const keys =
+    view === "matches"
+      ? shown.map((h) => h.photo_key)
+      : allFilters.apply(all, (k) => k);
   return (
     <main>
       <header className="mast">
@@ -225,12 +252,29 @@ export function Album({
               New selfie
             </Button>
           </div>
+          {info ? (
+            filters.controls
+          ) : detailsFailed ? (
+            <p>
+              Folder and date information unavailable.{" "}
+              <button
+                onClick={() => {
+                  setDetailsFailed(false);
+                  reload((n) => n + 1);
+                }}
+              >
+                Retry
+              </button>
+            </p>
+          ) : (
+            all.length > 0 && <p role="status">Loading folders and dates…</p>
+          )}
           <Downloads
-            key={view + searchId}
+            key={view + searchId + filters.folder}
             ids={keys}
             confirmed={
               view === "matches"
-                ? hits
+                ? shown
                     ?.filter((h) => h.kind === "confirmed" || h.kind === "auto")
                     .map((h) => h.photo_key)
                 : undefined
@@ -239,7 +283,8 @@ export function Album({
             {view === "matches" && hits ? (
               <ReviewBoard
                 key={searchId}
-                hits={hits}
+                hits={shown}
+                scope={scope}
                 update={setHits}
                 checks={checks}
                 onCheck={() => setChecks((n) => n + 1)}
@@ -253,7 +298,9 @@ export function Album({
                 </p>
                 {!loading && !keys.length && !error && (
                   <div className="empty">
-                    No indexed photos yet. Start a batch in the organizer.
+                    {filters.folder
+                      ? "No photos in this folder."
+                      : "No indexed photos yet. Start a batch in the organizer."}
                   </div>
                 )}
                 <div className="gridPhotos">
@@ -262,7 +309,7 @@ export function Album({
                       <Photo id={id} alt={`Trip photo ${i + 1}`} />
                       <button
                         aria-label={`Open photo ${i + 1}`}
-                        onClick={() => select(i)}
+                        onClick={() => select({ index: i, keys })}
                       />
                       <Pick id={id} label={`photo ${i + 1}`} />
                     </article>
@@ -334,7 +381,11 @@ export function Album({
         />
       )}
       {open !== null && (
-        <Viewer start={open} keys={keys} close={() => select(null)} />
+        <Viewer
+          start={open.index}
+          keys={open.keys}
+          close={() => select(null)}
+        />
       )}
     </main>
   );

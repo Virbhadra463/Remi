@@ -5,9 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Film, Play, RefreshCw, X } from "lucide-react";
 import { api } from "../service";
 import { Button } from "./Button";
+import { useMediaFilters, type MediaInfo } from "./MediaFilters";
 import { Downloads, Original, Pick, fileSize } from "./Downloads";
 
 type Clip = {
+  info: MediaInfo;
   key: string;
   name: string;
   duration: number | null;
@@ -138,7 +140,13 @@ function Player({ clip, close }: { clip: Clip; close: () => void }) {
 }
 
 export function Videos({ back }: { back: () => void }) {
-  const [clips, setClips] = useState<Clip[]>([]);
+  const [all, setClips] = useState<Clip[]>([]);
+  const filters = useMediaFilters(
+    Object.fromEntries(
+      all.map((c) => [c.key, c.info ?? { folders: [], date: null }]),
+    ),
+  );
+  const clips = filters.apply(all, (c) => c.key);
   const [current, open] = useState<Clip>();
   const [revision, refresh] = useState(0);
   const [loading, wait] = useState(true);
@@ -194,7 +202,9 @@ export function Videos({ back }: { back: () => void }) {
                 " videos · LRF files are camera previews. Open a video to load the full file."
               : "No videos found in this folder."}
       </p>
+      {all.length > 0 && filters.controls}
       <Downloads
+        key={filters.folder}
         ids={clips.map((c) => c.key)}
         videoSizes={new Map(clips.map((c) => [c.key, c.size ?? 0]))}
       >

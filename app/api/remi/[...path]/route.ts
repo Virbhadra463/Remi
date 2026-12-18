@@ -10,7 +10,7 @@ async function relay(
     process.env.VERCEL ||
     process.env.REMI_API ||
     !/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) ||
-    !/^(download|videos\/download|search(?:\/(?:review|nearby))?|(?:photos|videos)(?:\/[a-f0-9]{64})?)$/.test(
+    !/^(download|photos\/details|videos\/download|search(?:\/(?:review|nearby))?|(?:photos|videos)(?:\/[a-f0-9]{64})?)$/.test(
       route,
     ) ||
     (route.startsWith("photos") && req.method !== "GET") ||

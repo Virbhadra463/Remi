@@ -323,6 +323,52 @@ body:has(dialog[open]) {
 .album > p {
   color: #535970;
 }
+.mediaFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 18px 0 10px;
+}
+.mediaFilters label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--blue);
+  font-weight: 650;
+  font-size: 14px;
+}
+.mediaFilters select {
+  max-width: min(50vw, 420px);
+  min-width: 0;
+  font: inherit;
+  cursor: pointer;
+  color: var(--ink);
+  background: white;
+  border: 1px solid var(--lavender);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+.mediaFilters select:focus-visible {
+  outline: 3px solid var(--mustard);
+}
+@media (max-width: 680px) {
+  .mediaFilters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .mediaFilters label {
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .mediaFilters select {
+    width: 100%;
+    max-width: 100%;
+    padding: 10px 4px;
+  }
+}
 .gridPhotos {
   margin-top: 28px;
   display: grid;
