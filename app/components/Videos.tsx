@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Film, Play, RefreshCw, X } from "lucide-react";
+import { ArrowLeft, ExternalLink, Film, RefreshCw } from "lucide-react";
 import { api } from "../service";
 import { Button } from "./Button";
 import { useMediaFilters, type MediaInfo } from "./MediaFilters";
@@ -14,7 +14,7 @@ type Clip = {
   name: string;
   duration: number | null;
   size: number | null;
-  mime: string;
+  drive_url: string;
 };
 
 function duration(ms: number) {
@@ -58,87 +58,6 @@ function Poster({ id }: { id: string }) {
   );
 }
 
-function Player({ clip, close }: { clip: Clip; close: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [url, setUrl] = useState("");
-  const [failed, fail] = useState(false);
-  const [loaded, setLoaded] = useState(0);
-  useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    const abort = new AbortController();
-    let src = "";
-    async function load() {
-      const response = await api("videos/download", {
-        method: "POST",
-        signal: abort.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ keys: [clip.key], archive: false }),
-      });
-      if (!response.body) throw Error();
-      let size = 0;
-      const stream = response.body.pipeThrough(
-        new TransformStream<Uint8Array, Uint8Array>({
-          transform(chunk, controller) {
-            size += chunk.length;
-            setLoaded(size);
-            controller.enqueue(chunk);
-          },
-        }),
-      );
-      const blob = await new Response(stream, {
-        headers: { "Content-Type": clip.mime },
-      }).blob();
-      if (!abort.signal.aborted) {
-        src = URL.createObjectURL(blob);
-        setUrl(src);
-      }
-    }
-    load().catch(() => {
-      if (!abort.signal.aborted) fail(true);
-    });
-    return () => {
-      abort.abort();
-      dialog.close();
-      if (src) URL.revokeObjectURL(src);
-    };
-  }, [clip]);
-  return (
-    <dialog
-      className="clipDialog"
-      ref={ref}
-      onCancel={close}
-      aria-label={clip.name}
-    >
-      <button className="close" aria-label="Close video" onClick={close}>
-        <X />
-      </button>
-      <Original id={clip.key} videoName={clip.name} />
-      {failed ? (
-        <p role="alert">
-          Preview unavailable. Download the original to play it in a compatible
-          video player.
-        </p>
-      ) : url ? (
-        <video
-          controls
-          playsInline
-          autoPlay
-          muted
-          src={url}
-          onError={() => fail(true)}
-        />
-      ) : (
-        <p role="status">
-          Loading original · {fileSize(loaded)}
-          {clip.size ? " of " + fileSize(clip.size) : ""}
-        </p>
-      )}
-      <strong>{clip.name}</strong>
-    </dialog>
-  );
-}
-
 export function Videos({ back }: { back: () => void }) {
   const [all, setClips] = useState<Clip[]>([]);
   const filters = useMediaFilters(
@@ -147,7 +66,6 @@ export function Videos({ back }: { back: () => void }) {
     ),
   );
   const clips = filters.apply(all, (c) => c.key);
-  const [current, open] = useState<Clip>();
   const [revision, refresh] = useState(0);
   const [loading, wait] = useState(true);
   const [failed, fail] = useState(false);
@@ -199,7 +117,7 @@ export function Videos({ back }: { back: () => void }) {
             ? "Couldn’t refresh videos. Please try again."
             : clips.length
               ? clips.length +
-                " videos · LRF files are camera previews. Open a video to load the full file."
+                " videos · LRF files are camera previews. Videos open in Google Drive in a new tab."
               : "No videos found in this folder."}
       </p>
       {all.length > 0 && filters.controls}
@@ -215,12 +133,17 @@ export function Videos({ back }: { back: () => void }) {
               <article key={clip.key}>
                 <div className="clipFrame">
                   <Poster id={clip.key} />
-                  <button
-                    aria-label={"Play " + clip.name}
-                    onClick={() => open(clip)}
+                  <a
+                    href={clip.drive_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={
+                      "Open " + clip.name + " in Google Drive (new tab)"
+                    }
+                    title="Open in Google Drive (new tab)"
                   >
-                    <Play fill="currentColor" size={24} />
-                  </button>
+                    <ExternalLink size={26} />
+                  </a>
                   <Pick id={clip.key} label={clip.name} />
                   <span>
                     {ext === "LRF" ? "LRF preview" : ext}
@@ -240,7 +163,6 @@ export function Videos({ back }: { back: () => void }) {
           </Button>
         )}
       </Downloads>
-      {current && <Player clip={current} close={() => open(undefined)} />}
     </section>
   );
 }

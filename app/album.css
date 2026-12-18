@@ -599,7 +599,7 @@ article:focus-within {
   aspect-ratio: 16/10;
 }
 .clipPoster,
-.clipFrame button {
+.clipFrame a {
   display: grid;
   place-items: center;
   color: var(--blue);
@@ -607,16 +607,16 @@ article:focus-within {
 .clipPoster img {
   object-fit: cover;
 }
-.clipFrame button {
+.clipFrame a {
   position: absolute;
   inset: 0;
   background: #151a3026;
   color: white;
 }
-.clipFrame button:hover {
+.clipFrame a:hover {
   background: #151a3040;
 }
-.clipFrame button svg {
+.clipFrame a svg {
   filter: drop-shadow(0 1px 4px #151a30);
 }
 .clipFrame span {
@@ -651,22 +651,6 @@ article:focus-within {
 .clips .original button {
   padding: 8px 4px;
   text-align: left;
-}
-.clipDialog {
-  width: min(94vw, 1000px);
-  padding: 78px 14px 16px;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.clipDialog video {
-  display: block;
-  width: 100%;
-  max-height: 66dvh;
-  background: var(--ink);
-  margin-bottom: 12px;
-}
-.clipDialog p {
-  padding: 60px 10px;
 }
 @media (max-width: 540px) {
   .clips article strong,

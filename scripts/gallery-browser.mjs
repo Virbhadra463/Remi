@@ -87,7 +87,7 @@ try {
             date: new Date(Date.UTC(2026, 11, 30 - i)).toISOString(),
           },
           size: 50000000,
-          mime: "video/mp4",
+          drive_url: "https://drive.google.com/file/d/mock" + i + "/view",
         })),
       });
     if (url.pathname.includes("/photos/")) {
@@ -466,17 +466,31 @@ try {
   }
   await folders.selectOption("city");
   await expect(page.locator(".clips article")).toHaveCount(1);
-  await expect(button("Play Trail.MP4")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Open Trail.MP4 in Google Drive/ }),
+  ).toBeVisible();
   await folders.selectOption("");
   await order.selectOption("oldest");
-  await expect(page.locator(".clipFrame button").first()).toHaveAttribute(
+  await expect(page.locator(".clipFrame a").first()).toHaveAttribute(
     "aria-label",
-    "Play Trail.LRF",
+    "Open Trail.LRF in Google Drive (new tab)",
   );
   await order.selectOption("newest");
-  await button("Play Trip.MOV").click();
-  await expect(page.getByText(/Preview unavailable. Download/)).toBeVisible();
-  await button("Close video").click();
+  const beforeOpen = saves.length;
+  await page
+    .context()
+    .route("https://drive.google.com/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "Mock Drive" }),
+    );
+  const popup = page.context().waitForEvent("page", { timeout: 8000 });
+  await page
+    .getByRole("link", { name: /Open Trip.MOV in Google Drive/ })
+    .click();
+  const drive = await popup;
+  await expect(drive).toHaveURL("https://drive.google.com/file/d/mock0/view");
+  await drive.close();
+  assert.equal(saves.length, beforeOpen);
+  await expect(page.locator("video")).toHaveCount(0);
   await page.getByRole("button", { name: "Download original" }).first().click();
   await expect
     .poll(() => saves.at(-1))

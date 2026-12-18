@@ -47,7 +47,7 @@ Run npm run verify to build and run the automated checks. After a successful bui
 
 Open **Videos** to list clips in the trip folder and its subfolders. **Refresh** checks Drive again. Video discovery never runs face recognition or changes the photo index. The gallery labels DJI LRF preview files separately from MOV and MP4 recordings.
 
-Use the play button to load one full original into the browser. Large clips may take time. Playback depends on the browser and device codec support. **Download original** works independently of playback. Select clips with the checkboxes and choose **Download selected** for a ZIP, or clear the selection and use **Download all** for every listed clip, including those behind Show more. Check the total size first.
+Click a video thumbnail to open the file in Google Drive in a new tab. Remi loads only the poster and metadata for browsing. Drive controls access and preview support. Files such as LRF may need a separate player. **Download original** works independently of playback. Select clips with the checkboxes and choose **Download selected** for a ZIP, or clear the selection and use **Download all** for every listed clip, including those behind Show more. Check the total size first.
 
 Choose a browser with a file save picker for large downloads. Other browsers buffer the download before saving. Use smaller selections on phones or if a long transfer fails. The ZIP preserves video bytes and uses numbered suffixes for duplicate filenames. Files missing before transfer are listed in Unavailable.txt. If a transfer fails mid-file, retry the download.
 
