@@ -69,12 +69,21 @@ async def cleanup(friends: Friends) -> None:
         await run_in_threadpool(friends.prune)
 
 
+def invited_emails() -> set[str]:
+    # Separate batches let organizers append invitations with write-only access.
+    return {
+        address.strip().lower()
+        for key, value in os.environ.items()
+        if re.fullmatch(r"REMI_EMAILS(?:_[0-9]+)?", key)
+        for address in value.split(",")
+        if address.strip()
+    }
+
+
 def create() -> FastAPI:
     origin = os.getenv("REMI_WEB_ORIGIN", "")
     client = os.getenv("GOOGLE_CLIENT_ID", "")
-    emails = {
-        s.strip().lower() for s in os.getenv("REMI_EMAILS", "").split(",") if s.strip()
-    }
+    emails = invited_emails()
     friends = Friends(
         client, emails, open_registration=os.getenv("REMI_OPEN_REGISTRATION") == "true"
     )

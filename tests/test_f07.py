@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from pathlib import Path
 from unittest.mock import Mock
@@ -11,6 +12,24 @@ from api import cloud, friends, search_routes
 from api.hosted import publish
 from api.index_store import writer
 from api.search import Review
+
+
+def test_invitation_batches(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        os,
+        "environ",
+        {
+            "REMI_EMAILS": "owner@example.org",
+            "REMI_EMAILS_1": " Friend@example.org, OWNER@example.org, ",
+            "REMI_EMAILS_2": "second@example.org",
+            "REMI_EMAILS_BACKUP": "removed@example.org",
+        },
+    )
+    assert cloud.invited_emails() == {
+        "owner@example.org",
+        "friend@example.org",
+        "second@example.org",
+    }
 
 
 def test_locked(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -6,9 +6,11 @@ The hosted interface is separate from Remi-Gallery.cmd. The local launcher keeps
 
 Set `REMI_OPEN_REGISTRATION=true` on the Render API to allow every verified Google account to view and download the entire album. Anyone who knows or discovers the site can sign in. No signup roster is stored. This setting remains active until you turn it off.
 
-To close registration, set the value to `false` in Render Environment and deploy. This replaces the running process and restores the existing REMI_EMAILS list. Startup removes saved grants outside the invitation list. Suspending Render instead leaves the setting unchanged for the next startup. Neither operation changes Google Drive link sharing.
+To close registration, set the value to `false` in Render Environment and deploy. This replaces the running process and restores the combined invitation lists. Startup removes saved grants outside the invitation list. Suspending Render instead leaves the setting unchanged for the next startup. Neither operation changes Google Drive link sharing.
 
 ## Before inviting anyone
+
+Keep the original `REMI_EMAILS` list. To add friends without overwriting it, use the next unused numbered variable such as `REMI_EMAILS_1` or `REMI_EMAILS_2` in Render. Each accepts comma-separated Google addresses. Remi combines all lists at startup. Remove an address from every list and redeploy to revoke it.
 
 1. Google Drive sharing is independent of Remi. Anyone with the original folder link can access a link-shared folder, including recipients of forwarded links. For named-only access, add the service account and uploaders individually before choosing Restricted. Check separately shared child items too.
 2. In [Google Auth Platform](https://console.cloud.google.com/auth/clients) create a Web application client. Set the authorized JavaScript origin to the exact production HTTPS origin, without a path. Use the public client ID only. Configure the Google consent screen and test users if applicable. Invite-only mode requires Gmail or Google Workspace identities.

@@ -2,7 +2,11 @@
 
 ## Next Steps
 
-After confirming consent, run the [optional outfit scan](docs/INDEXING.md#optional-outfit-matching) on a 50-photo sample, review results locally, then expand and publish if satisfactory. The rotation check can run in the same pass. Friend invitations and [hosted release checks](docs/HOSTING.md) remain open.
+Verify an invited friend can sign in and complete the [hosted release checks](docs/HOSTING.md). The outfit snapshot is published. The organizer can retry the 11 failed transfers separately.
+
+## Friend invitations
+
+Numbered Render lists extend the existing invitation list without exposing or replacing earlier addresses. No personal addresses belong in Git.
 
 ## Trusted browsers
 
