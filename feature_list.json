@@ -379,6 +379,17 @@
     "testedAt": "2026-12-18T13:04:20Z"
   },
   {
+    "id": "F14-zip",
+    "phase": 9,
+    "title": "Faster ZIP downloads with bounded parallel reads",
+    "dependencies": ["F06", "F08-videos"],
+    "acceptanceCriteria": ["Overlap photo reads without changing access checks, order or original bytes. Bound memory, stop scheduling on cancellation and measure time on the same input. Show download progress."],
+    "verificationCommands": ["uv run --locked pytest tests/test_f06.py tests/test_videos.py", "npm run verify", "uv run --locked python -m scripts.check_gallery"],
+    "status": "in_progress",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
     "id": "F07",
     "phase": 6,
     "title": "Hosted readiness",

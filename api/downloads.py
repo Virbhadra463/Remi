@@ -1,8 +1,12 @@
 """Stream originals from the authorized local album without staging a ZIP on disk."""
 
 import re
-from collections.abc import Iterator
+from collections import deque
+from collections.abc import Generator, Iterator
+from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import closing
 from pathlib import PurePath
+from threading import BoundedSemaphore
 from typing import Annotated
 from urllib.parse import quote
 from zipfile import ZipFile
@@ -92,29 +96,136 @@ class Sink:
         self.parts.clear()
 
     def drain(self) -> Iterator[bytes]:
-        yield from self.parts
-        self.parts.clear()
+        # Coalesce tiny ZIP records and bound each network write.
+        parts, self.parts = self.parts, []
+        if len(parts) > 8:
+            # The central directory contains thousands of small records.
+            parts = [b"".join(parts)]
+        for part in parts:
+            for offset in range(0, len(part), 256 * 1024):
+                yield part[offset : offset + 256 * 1024]
 
 
-def archive(rows: list[Row]) -> Iterator[bytes]:
+# Share a small transfer budget across all archives in this process. Keep a
+# permit until the consumer drains the file, even when the network stalls.
+ZIP_WINDOW = 4
+PREFETCH_BYTES = 8 * 1024 * 1024
+_workers = ThreadPoolExecutor(max_workers=ZIP_WINDOW, thread_name_prefix="zip")
+_capacity = BoundedSemaphore(ZIP_WINDOW)
+# Include slow consumers in the memory budget for non-prefetched bytes.
+_foreground = BoundedSemaphore(2)
+Prepared = tuple[str, bytes | None]
+
+
+class Reader:
+    """One reusable authenticated session, never accessed by two jobs at once."""
+
+    def __init__(self) -> None:
+        self.drive: Drive | None = None
+
+    def prepare(self, row: Row) -> Prepared:
+        if self.drive is None:
+            self.drive = connect()
+        item = self.drive.authorize_photo(*row)
+        data = None
+        if item.size is not None and item.size <= PREFETCH_BYTES:
+            data = self.drive.read_photo(row[0])
+        return item.name or "photo", data
+
+    def close(self) -> None:
+        if self.drive:
+            self.drive.session.close()
+
+    def discard(self, task: Future[Prepared]) -> None:
+        try:
+            self.close()
+        finally:
+            _capacity.release()
+
+
+def ordered_photos(rows: list[Row]) -> Generator[tuple[str, bytes] | None]:
+    pending: deque[tuple[Reader, Future[Prepared]]] = deque()
+    idle: list[Reader] = []
+    cursor = 0
+    try:
+        for row in rows:
+            while (
+                cursor < len(rows)
+                and len(pending) < ZIP_WINDOW
+                and _capacity.acquire(False)
+            ):
+                reader = idle.pop() if idle else Reader()
+                try:
+                    pending.append(
+                        (reader, _workers.submit(reader.prepare, rows[cursor]))
+                    )
+                except BaseException:
+                    _capacity.release()
+                    reader.close()
+                    raise
+                cursor += 1
+            if pending:
+                reader, task = pending.popleft()
+            else:
+                # Other archives hold the lookahead slots. Make forward
+                # progress through the normal full-resolution path.
+                reader = idle.pop() if idle else Reader()
+                task = None
+                cursor += 1
+            foreground = False
+            try:
+                try:
+                    if task is None:
+                        _foreground.acquire()
+                        foreground = True
+                        with slots:
+                            name, data = reader.prepare(row)
+                    else:
+                        name, data = task.result()
+                    if data is None:
+                        # Large or unknown sizes are fetched only on their turn.
+                        if not foreground:
+                            _foreground.acquire()
+                            foreground = True
+                        assert reader.drive is not None
+                        with slots:
+                            data = reader.drive.read_photo(row[0])
+                except FAILURES:
+                    yield None
+                else:
+                    yield name, data
+                    del data
+            finally:
+                if foreground:
+                    _foreground.release()
+                if reader.drive:
+                    reader.drive.release_photo(row[0])
+                idle.append(reader)
+                if task is not None:
+                    del task
+                    _capacity.release()
+    finally:
+        for reader, job in pending:
+            job.add_done_callback(reader.discard)
+            job.cancel()
+        for reader in idle:
+            reader.close()
+
+
+def archive(rows: list[Row]) -> Generator[bytes]:
     sink = Sink()
     used: set[str] = set()
     missing: list[str] = []
-    with ZipFile(sink, "w") as out:
-        try:
-            drive = connect()
-            with drive.session:
-                for number, row in enumerate(rows, 1):
-                    try:
-                        name, data = original(drive, row, used)
-                    except FAILURES:
-                        missing.append(str(number))
-                        continue
-                    out.writestr(name, data)
-                    del data
-                    yield from sink.drain()
-        except FAILURES:
-            missing = [str(i) for i in range(1, len(rows) + 1)]
+    with ZipFile(sink, "w") as out, closing(ordered_photos(rows)) as stream:
+        for number in range(1, len(rows) + 1):
+            result = next(stream)
+            if result is None:
+                missing.append(str(number))
+                continue
+            name, data = result
+            out.writestr(filename(name, used), data)
+            del result, data
+            yield from sink.drain()
         if missing:
             out.writestr(
                 "Unavailable.txt",

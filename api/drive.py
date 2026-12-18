@@ -278,6 +278,8 @@ class Drive:
                 for chunk in response.iter_content(65536):
                     if len(data) + len(chunk) > MAX_BYTES:
                         raise DriveError("image_too_large")
+                    if photo.size is not None and len(data) + len(chunk) > photo.size:
+                        raise DriveError("size_mismatch")
                     data.extend(chunk)
         except requests.RequestException:
             raise DriveError("download_failed") from None
