@@ -10,6 +10,8 @@ F09 passed the local browser check with synthetic media. A read-only Drive check
 
 ## Video gallery
 
+F10 opens video thumbnails directly in Drive. Chrome verified the new tab, zero original download requests on open, selection and downloads with mock data. A live listing returned 168 clips. MOV, MP4 and LRF samples each returned a Drive viewer page. Codec playback in Drive remains unverified.
+
 The latest listing returned 161 clips (130 MOV, 22 MP4 and 9 LRF). A small sample of each format matched the Drive checksum both individually and in a combined ZIP. Chrome decoded one real MOV and MP4 through the authenticated local relay. Synthetic tests exercised mobile selection, all-video ZIP, unsupported playback, changed content and duplicate names. The entire 7 GiB collection was not downloaded. See [video controls](docs/GALLERY.md#videos).
 
 Initialization encountered the pre-existing init.ps1 typo and ran type checking during creation of the video module. The subsequent checks include the completed module.

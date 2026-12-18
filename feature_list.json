@@ -341,9 +341,9 @@
     "dependencies": ["F08-videos"],
     "acceptanceCriteria": ["Open the correct Drive file without fetching video bytes in Remi. Preserve selection and original downloads."],
     "verificationCommands": ["npm run verify", "uv run --locked python -m scripts.check_gallery"],
-    "status": "in_progress",
-    "evidence": [],
-    "testedAt": null
+    "status": "passed",
+    "evidence": ["Chrome verified Drive navigation without a Remi download and retained individual and ZIP downloads. Drive returned viewer pages for MOV, MP4 and LRF samples. All 55 tests passed."],
+    "testedAt": "2026-12-18T07:39:18Z"
   },
   {
     "id": "F07",

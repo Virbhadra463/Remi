@@ -91,3 +91,7 @@ List videos on demand using Drive metadata, independently of the SQLite face ind
 ## 2026-12-18 | Rotation and folder browsing
 
 Keep older records usable and make the four-pass recheck opt-in to avoid a surprise full download. Map detections to original coordinates before removing overlaps. Resolve album paths from the authorized Drive listing so moving photos between folders needs no biometric reindex. Use session keys to distinguish folders with identical names. Prefer capture dates because upload order can differ from trip order.
+
+## 2026-12-18 | Video viewing
+
+Use a direct new-tab Drive link per authorized clip to avoid sending entire originals through Render for playback. This exposes shareable file links to album members. Drive governs access outside Remi. Keep the download relay for deliberate saves and ZIPs.
