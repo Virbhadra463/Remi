@@ -5,16 +5,15 @@
 2. Read DECISIONS.md for important decisions.
 3. Review [product requirements](docs/PRODUCT.md), [architecture](docs/ARCHITECTURE.md) and feature_list.json.
 4. Inspect git status --short and git log -5 --oneline.
-5. Stop any local Next development server using this checkout before rebuilding.
-6. Run the initialization command below. It syncs dependencies and runs `make check` (Windows PowerShell uses `.\make.cmd check`). Record baseline failures.
-7. Continue from the **Next Steps** section in PROGRESS.md. Choose one pending item whose dependencies passed. Set it in_progress.
-8. State its acceptance criteria and scope before implementation.
+5. Follow the user's current request. Otherwise continue from **Next Steps** in PROGRESS.md. For tracked features, choose one whose dependencies passed and mark it in_progress.
+6. State the scope and acceptance criteria. Identify targeted checks and record any baseline failures. Skip the full suite at startup.
+7. Reuse installed dependencies. Sync only the affected environment if missing, out of sync, or changed since the last install.
 
 ## Environment
 - Use Node 22.19 with npm 10, uv and Git. uv manages Python 3.12.
-- Windows users run powershell -NoProfile -ExecutionPolicy Bypass -File .\init.ps1
-- On Unix run sh init.sh from the root.
-- Both scripts sync locked dependencies and run the full verification suite.
+- For Python dependencies use `uv sync --locked` when needed. For Node dependencies use `npm ci --no-audit --no-fund` (`npm.cmd` in PowerShell) when needed. Check the corresponding manifests and lockfiles.
+- Reserve `init.ps1` and `init.sh` for explicit full setup or recovery. Both reinstall dependencies and run the full suite.
+- Stop any local Next development server using this checkout before rebuilding.
 - Both check commands run npm run verify. On Unix without Make, use npm run verify directly.
 - For manual use run uv run --locked uvicorn api.main:app --host 127.0.0.1 --port 8000
 - In another terminal run npm run dev and visit http://127.0.0.1:3000.
@@ -38,7 +37,10 @@
 
 ## Verification
 - Add the feature-specific test listed in the tracker as part of each feature.
-- Run lint, type checks, tests, production build and HTTP smoke via npm run verify.
+- During development, run the smallest relevant checks for each change, such as a focused pytest file, lint on edited files or a TypeScript check.
+- Run independent checks and tasks in parallel when safe. Keep tasks that share build output, ports, databases or other writable state sequential.
+- Run the full suite once at clock-out for code, dependency, build or runtime changes. It covers lint, types, tests, production build and HTTP smoke. Reuse that build for browser checks. Rerun affected checks after fixes.
+- For documentation-only edits, review the diff and validate affected links, examples and structured data. Skip the application build and deployment.
 - Exercise the actual user path and failure paths. Inspect UI changes in a browser.
 - Keep local tests independent of private credentials.
 - Record private integration results as sanitized counts and outcomes only.
@@ -47,14 +49,15 @@
 - If blocked, document reproduction and remaining work. Leave untested items pending.
 
 ## Git checkpoints
-Commit each completed atomic unit as soon as its checks pass. Explain what changed and why in the commit message. Review the staged files and run git diff --cached --check before each commit.
+Commit each completed atomic unit locally as soon as its targeted checks pass. Explain what changed and why in the commit message. Review the staged files and run `git diff --cached --check` before each commit. Keep intermediate checkpoints local so they do not trigger repeated deployments.
 
 ## Before session end (clock out)
 1. Review git diff and git status for generated files or unrelated changes.
-2. Update the tracker and PROGRESS.md with outcomes and one clear action under **Next Steps**.
+2. For tracked features, update the tracker and PROGRESS.md with outcomes and one clear action under **Next Steps**.
 3. Record important decisions, reasons and rejected options in DECISIONS.md.
-4. Run `make check` (Windows PowerShell uses `.\make.cmd check`) after evidence updates to confirm consistency including tracker validation.
+4. Apply the verification rules above. For the final full suite, run `make check` (Windows PowerShell uses `.\make.cmd check`) after evidence updates. Do not repeat an equivalent successful run on unchanged inputs.
 5. Commit all remaining completed work in atomic checkpoints. Stage only intended files.
 6. Verify clean status and latest commit. Stop at the requested phase boundary.
-7. Push verified checkpoints to origin (https://github.com/Virbhadra463/Remi.git). Main tracks origin/main. Never force-push over divergent work.
+7. Push verified checkpoints together once to origin (https://github.com/Virbhadra463/Remi.git). Main tracks origin/main. Never force-push over divergent work.
 8. Verify the remote branch SHA matches the local commit. Record any push failure in the handoff.
+9. For an authorized release, deploy each affected service once after the whole feature passes. Count Git-triggered deployments and verify production before reporting success.
