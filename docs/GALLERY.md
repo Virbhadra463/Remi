@@ -50,3 +50,7 @@ Open **Videos** to list clips in the trip folder and its subfolders. **Refresh**
 Use the play button to load one full original into the browser. Large clips may take time. Playback depends on the browser and device codec support. **Download original** works independently of playback. Select clips with the checkboxes and choose **Download selected** for a ZIP, or clear the selection and use **Download all** for every listed clip, including those behind Show more. Check the total size first.
 
 Choose a browser with a file save picker for large downloads. Other browsers buffer the download before saving. Use smaller selections on phones or if a long transfer fails. The ZIP preserves video bytes and uses numbered suffixes for duplicate filenames. Files missing before transfer are listed in Unavailable.txt. If a transfer fails mid-file, retry the download.
+
+## Folder and date controls
+
+Choose a Drive folder to include its nested folders. Choose **All folders** to reset. The viewer, selection and ZIP downloads follow the visible list. **Newest first** and **Oldest first** use photo capture time when available and otherwise Drive creation time. Videos use Drive creation time. Missing dates appear last. Matches starts with **Best match**.

@@ -87,3 +87,7 @@ The owner reversed the temporary open registration decision and chose approved e
 ## 2026-12-18 · Videos
 
 List videos on demand using Drive metadata, independently of the SQLite face index. Include camera preview files with clear labels. Validate session, folder membership and revision for each original. Stream chunks with incremental checksum checks and ZIP64 to keep server memory independent of recording size. Use browser decoding on explicit play and keep original downloads available when the codec is unsupported.
+
+## 2026-12-18 | Rotation and folder browsing
+
+Keep older records usable and make the four-pass recheck opt-in to avoid a surprise full download. Map detections to original coordinates before removing overlaps. Resolve album paths from the authorized Drive listing so moving photos between folders needs no biometric reindex. Use session keys to distinguish folders with identical names. Prefer capture dates because upload order can differ from trip order.

@@ -1,5 +1,11 @@
 # Remi organizer
 
+## Rotated photos
+
+New photos get four detection passes at quarter turns. This uses more CPU. Unchanged photos still skip by default. To recover missed faces, enable **Also check older photos for rotated faces (once)** and confirm consent. For more than 50 photos, also tick **I reviewed the test batch. Include all remaining photos this time** after reviewing the sample. Click **Index new photos**. Successful rechecks replace prior detections and skip on later runs. Failed rechecks retain prior matches.
+
+Review the results locally. To replace the hosted snapshot, run `uv run --locked python -m api.hosted --publish` and restart Render. Drive originals stay unchanged.
+
 ## First run
 
 The organizer runs on the trusted Windows account that owns this checkout and [Drive credentials](DRIVE.md). Keep other users out of this Windows account. The desktop tool has no network listener. Starting the website, receiving uploads and opening the organizer never start a scan.

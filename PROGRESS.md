@@ -2,7 +2,11 @@
 
 ## Next Steps
 
-Add the organizer's approved emails in Render when supplied, then verify an invited friend's sign-in and follow the [hosted release checks](docs/HOSTING.md).
+The organizer can now run the optional [rotation check](docs/INDEXING.md#rotated-photos), review results and publish the updated snapshot. Friend invitations and [hosted release checks](docs/HOSTING.md) remain open.
+
+## Rotation and gallery filters
+
+F09 passed the local browser check with synthetic media. A read-only Drive check returned dates for 2,498 photos and eight folders. A sideways sample yielded two faces with rotation enabled. Render denied anonymous metadata access and retained invite-only sign-in. No trip batch or snapshot publication ran. The local init.ps1 has an unrelated stray leading character that caused a startup error. Use make.cmd check directly for verification.
 
 ## Video gallery
 

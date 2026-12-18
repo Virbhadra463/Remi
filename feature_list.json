@@ -330,9 +330,9 @@
     "dependencies": ["F08-videos"],
     "acceptanceCriteria": ["Map and deduplicate rotated detections. Revisit existing photos only on explicit request.", "Filter by nested Drive folder and sort both ways, including scoped downloads."],
     "verificationCommands": ["npm run verify", "uv run --locked python -m scripts.check_gallery"],
-    "status": "in_progress",
-    "evidence": [],
-    "testedAt": null
+    "status": "passed",
+    "evidence": ["Rotation and folder tests passed. Chrome verified nested filters, both date orders, viewer and ZIP selection. A sideways sample yielded two faces. Drive returned dates for 2498 photos."],
+    "testedAt": "2026-12-18T07:33:19.714Z"
   },
   {
     "id": "F07",
