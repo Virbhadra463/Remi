@@ -346,6 +346,17 @@
     "testedAt": "2026-12-18T07:39:18Z"
   },
   {
+    "id": "F11-outfits",
+    "phase": 9,
+    "title": "Optional clothing suggestions for missed faces",
+    "dependencies": ["F09"],
+    "acceptanceCriteria": ["Verify local outfit extraction and opt-in incremental scans. Use strong faces as references, reject conflicting evidence and keep clothing suggestions separate, reviewable and downloadable."],
+    "verificationCommands": ["uv run --locked python -m scripts.check_outfits", "npm run verify", "uv run --locked python -m scripts.check_gallery"],
+    "status": "in_progress",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
     "id": "F07",
     "phase": 6,
     "title": "Hosted readiness",
