@@ -41,6 +41,11 @@ const groups = [
     note: "Open a photo to check the highlighted face.",
   },
   {
+    kind: "outfit",
+    title: "Possible outfit matches",
+    note: "Similar clothing, no matching face. Check the person in the yellow frame. Anyone wearing similar clothes could appear here.",
+  },
+  {
     kind: "possible",
     title: "Worth a look",
     note: "Weaker face matches. Check carefully, especially if your face was partly covered.",
@@ -111,7 +116,9 @@ function ReviewDialog({
             {confirmed
               ? "You marked this photo Yes."
               : hit.box
-                ? progress || "Check the face in the yellow frame."
+                ? hit.kind === "outfit"
+                  ? "Check the highlighted outfit. Clothing alone can be misleading."
+                  : progress || "Check the face in the yellow frame."
                 : `Taken ${hit.delta} seconds from a confirmed photo. No face match.`}
           </p>
           {error && <p role="alert">{error}</p>}
@@ -317,6 +324,8 @@ export function ReviewBoard({ hits, update, checks, onCheck, scope }: Props) {
                       "Auto"
                     ) : skipped.includes(m.review_key) ? (
                       "Skipped"
+                    ) : m.kind === "outfit" ? (
+                      "Check outfit"
                     ) : m.kind === "nearby" ? (
                       `${m.delta}s apart`
                     ) : (

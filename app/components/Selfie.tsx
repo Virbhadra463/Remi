@@ -29,6 +29,18 @@ export function Selfie({
   }
   const [error, setError] = useState("");
   const [consent, agree] = useState(false);
+  const [available, setAvailable] = useState<boolean>();
+  const [outfits, setOutfits] = useState(false);
+  useEffect(() => {
+    const abort = new AbortController();
+    api("search/outfits", { signal: abort.signal })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!abort.signal.aborted) setAvailable(data.available === true);
+      })
+      .catch(() => {});
+    return () => abort.abort();
+  }, []);
   const [busy, setBusy] = useState(false);
   const chosen = useRef<HTMLInputElement>(null);
   const clip = file?.type.startsWith("video/");
@@ -129,6 +141,7 @@ export function Selfie({
         body: data,
         headers: {
           "X-Face-Consent": "yes",
+          ...(outfits && available ? { "X-Outfit-Consent": "yes" } : {}),
           "Content-Type": data.type || "image/heic",
         },
       });
@@ -276,6 +289,22 @@ export function Selfie({
               ? "I agree to send this selfie or selected frame to Remi for face matching. My reference stays in server memory until deletion, sign-out, session expiry or restart."
               : "I agree to face matching on this PC. Remi keeps my face reference in memory until I delete it or stop the server."}
           </label>
+          {available ? (
+            <label className="consent">
+              <input
+                type="checkbox"
+                checked={outfits}
+                disabled={busy}
+                onChange={(e) => setOutfits(e.target.checked)}
+              />
+              Include possible outfit matches. Compare clothing from my face
+              matches to find photos where my face is hidden.
+            </label>
+          ) : available === false ? (
+            <p className="reviewNote">
+              Outfit suggestions are waiting for the organizer to scan photos.
+            </p>
+          ) : null}
           <Button
             disabled={busy || !consent || Boolean(clip && !ready)}
             onClick={submit}

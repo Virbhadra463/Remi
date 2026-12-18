@@ -10,7 +10,7 @@ async function relay(
     process.env.VERCEL ||
     process.env.REMI_API ||
     !/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) ||
-    !/^(download|photos\/details|videos\/download|search(?:\/(?:review|nearby))?|(?:photos|videos)(?:\/[a-f0-9]{64})?)$/.test(
+    !/^(download|photos\/details|videos\/download|search(?:\/(?:review|nearby|outfits))?|(?:photos|videos)(?:\/[a-f0-9]{64})?)$/.test(
       route,
     ) ||
     (route.startsWith("photos") && req.method !== "GET") ||
@@ -22,7 +22,12 @@ async function relay(
   )
     return new Response(null, { status: 404 });
   const headers = new Headers();
-  for (const name of ["authorization", "x-face-consent", "content-type"]) {
+  for (const name of [
+    "authorization",
+    "x-face-consent",
+    "x-outfit-consent",
+    "content-type",
+  ]) {
     const val = req.headers.get(name);
     if (val) headers.set(name, val);
   }

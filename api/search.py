@@ -116,7 +116,7 @@ def rank(
                 best[match.photo] = Match(
                     match.photo,
                     match.score,
-                    match.box,
+                    match.box if match.embedding is not None else None,
                     key,
                     "confirmed",
                     match.delta,

@@ -55,6 +55,8 @@ try {
   await page.route("**/api/remi/**", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
+    if (url.pathname.endsWith("/search/outfits"))
+      return route.fulfill({ json: { available: true } });
     if (url.pathname.endsWith("/photos/details")) {
       return route.fulfill({
         json: Object.fromEntries(
@@ -138,9 +140,22 @@ try {
         return route.fulfill({ status: 204 });
       }
       assert.equal(req.headers()["x-face-consent"], "yes");
+      assert.equal(
+        req.headers()["x-outfit-consent"],
+        posted ? "yes" : undefined,
+      );
+      const outfit = {
+        ...candidate,
+        kind: "outfit",
+        review_key: "body",
+        photo_key: keys[2],
+        box: [0.2, 0.05, 0.6, 0.98],
+      };
       posted = true;
       return route.fulfill({
-        json: [candidate],
+        json: req.headers()["x-outfit-consent"]
+          ? [candidate, outfit]
+          : [candidate],
       });
     }
     return route.fulfill({ contentType: "image/svg+xml", body: mockPhoto });
@@ -232,7 +247,7 @@ try {
     .locator("input[type=file]")
     .setInputFiles({ name: "mock.png", mimeType: "image/png", buffer: png });
   await expect(button("Find my photos")).toBeDisabled();
-  await page.getByRole("dialog").getByRole("checkbox").check();
+  await page.getByLabel(/I agree to face matching/).check();
   await button("Find my photos").click();
   await expect(page.locator("article")).toHaveCount(1);
   assert(posted);
@@ -310,9 +325,16 @@ try {
     await clip.play();
     clip.pause();
   });
-  await page.getByRole("checkbox").check();
+  await page.getByLabel(/I agree to face matching/).check();
+  await page.getByLabel(/Include possible outfit matches/).check();
   await button("Find my photos").click();
-  await expect(page.locator("article")).toHaveCount(1);
+  await expect(page.locator("article")).toHaveCount(2);
+  await button("Open Possible outfit matches 1").click();
+  await expect(page.getByText(/Check the highlighted outfit/)).toBeVisible();
+  await expect(page.locator(".faceMark")).toHaveCount(1);
+  if (process.env.REMI_SCREENSHOTS)
+    await page.screenshot({ path: "data/outfit-review.png" });
+  await button("Close review").click();
   // Hold the foreground image open while the next twelve load. Exercise the
   // real dialog and request queue without a private album or physical camera.
   const series = keys.slice(0, 16).map((photo_key, i) => ({

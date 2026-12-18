@@ -4,7 +4,10 @@ from unittest.mock import Mock
 
 import numpy as np
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
+from api import search_routes
 from api.drive import Capture, Inventory, Item
 from api.index_store import Clothing, Face, IndexStateError, plan, save, writer
 from api.indexing import ImageError, run
@@ -18,7 +21,7 @@ def test_outfit_upgrade(tmp_path: Path) -> None:
         Item(id=str(i), mimeType="image/jpeg", md5Checksum="v1") for i in range(2)
     )
     src.scan.return_value = Inventory(1, 1, items)
-    engine = Mock(version="test", rotations=True)
+    engine = Mock(version="test", rotations=False)
     engine.extract.return_value = [Face((0, 0, 1, 1), 1, b"saved")]
     read = Mock(return_value=[Clothing((0, 0, 1, 1), 0, b"data")])
     with pytest.raises(IndexStateError, match="outfit_consent"):
@@ -65,7 +68,7 @@ def test_outfit_upgrade(tmp_path: Path) -> None:
         assert db.execute("SELECT count(*) FROM outfits").fetchone() == (0,)
 
 
-def test_outfit_search(tmp_path: Path) -> None:
+def test_outfit_search(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     path = tmp_path / "album"
     face = np.eye(1, 128, dtype="<f4").tobytes()
     other = np.eye(1, 128, k=1, dtype="<f4").tobytes()
@@ -109,6 +112,25 @@ def test_outfit_search(tmp_path: Path) -> None:
             )
             save(db, item.id, faces, clothing=[clothes], item=item)
     assert [m.photo for m in rank(path, "test", face)] == ["anchor"]
+    engine = Mock(version="test")
+    engine.extract.return_value = [Face(box, 0.99, face)]
+    monkeypatch.setattr(
+        search_routes, "service", search_routes.SearchService(path, engine)
+    )
+    app = FastAPI()
+    app.include_router(search_routes.router)
+    app.dependency_overrides[search_routes.owner] = lambda: b"private"
+    with TestClient(app) as client:
+        route = "/api/search"
+        assert client.get(route + "/outfits").json() == {"available": True}
+        client.headers.update({"Content-Type": "image/jpeg", "X-Face-Consent": "yes"})
+        assert len(client.post(route, content=b"test").json()) == 1
+        client.headers["X-Outfit-Consent"] = "yes"
+        hits = client.post(route, content=b"test").json()
+        assert [hit["kind"] for hit in hits] == ["match", "outfit", "outfit"]
+        assert all("vector" not in hit and "embedding" not in hit for hit in hits)
+        assert client.delete(route).status_code == 204
+        assert client.get(route).status_code == 404
     review = Review(face, outfits=True)
     results = rank(path, "test", face, review)
     assert [(m.photo, m.kind) for m in results] == [
@@ -122,7 +144,8 @@ def test_outfit_search(tmp_path: Path) -> None:
     review.history = [(results[0], False)]
     assert rank(path, "test", face, review) == []
     review.history = [(results[1], True)]
-    assert rank(path, "test", face, review)[0].kind == "confirmed"
+    confirmed = rank(path, "test", face, review)[0]
+    assert confirmed.kind == "confirmed" and confirmed.box is None
     with writer(path) as db:
         db.execute("DROP TABLE outfits")
     assert len(rank(path, "test", face, Review(face, outfits=True))) == 1

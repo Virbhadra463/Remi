@@ -3,7 +3,7 @@ export type Match = {
   similarity: number;
   box: [number, number, number, number] | null;
   review_key: string;
-  kind: "confirmed" | "auto" | "match" | "possible" | "nearby";
+  kind: "confirmed" | "auto" | "match" | "possible" | "nearby" | "outfit";
   delta: number | null;
   can_undo: boolean;
 };

@@ -214,7 +214,7 @@ class Organizer:
                     else "normal"
                 )
                 self.status.set(
-                    f"{count:,} photos indexed locally ? {scanned:,} checked for outfits"
+                    f"{count:,} photos indexed locally / {scanned:,} checked for outfits"
                 )
                 if self.saved_outfits and (self.resume or self.failed):
                     self.status.set(
@@ -397,7 +397,7 @@ class Organizer:
                     else f"{done} of {event.scheduled}   /   {event.skipped} unchanged"
                 )
                 self.stats.set(
-                    f"{event.state.title()}   ·   {event.indexed} indexed   ·   {event.faces} faces ? {event.outfits} outfits   ·   {event.failed} failed   {event.last_error}"
+                    f"{event.state.title()}   ·   {event.indexed} indexed   ·   {event.faces} faces / {event.outfits} outfits   ·   {event.failed} failed   {event.last_error}"
                 )
                 cpu = (
                     100

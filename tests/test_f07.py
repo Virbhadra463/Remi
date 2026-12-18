@@ -69,12 +69,14 @@ def test_access(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, opened: bool) -
             ("POST", "download"),
             ("POST", "search"),
             ("GET", "search"),
+            ("GET", "search/outfits"),
             ("POST", "search/nearby"),
             ("POST", "search/review"),
             ("DELETE", "search"),
         ]:
             assert c.request(method, "/api/" + route).status_code == 401
         a = login("a@gmail.com")
+        assert c.get("/api/search/outfits", headers=a).json() == {"available": False}
         user = next(iter(gate.sessions))
         b = login("b@gmail.com")
         key = c.get("/api/photos", headers=a).json()[0]

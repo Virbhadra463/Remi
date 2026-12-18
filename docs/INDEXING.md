@@ -1,5 +1,14 @@
 # Remi organizer
 
+## Optional outfit matching
+
+1. On a fresh organizer PC, install the two checksum-pinned models with `uv run --locked python -m api.outfit_models`. Run `uv run --locked python -m scripts.check_outfits` for a public OpenCV sample benchmark. Neither command reads Drive. Both require internet access.
+2. Open **Remi-Organizer.cmd**. Confirm face consent. Check **Enable outfit matching** only if everyone pictured agrees to clothing and body appearance processing, including encrypted publication if used. Leave the full batch unchecked for a first test. Choose **Index new photos** to scan at most 50 eligible photos. The rotation option is independent.
+3. Review the counts and use **Remi-Gallery.cmd** to try a new selfie search locally. Check several examples for lookalikes. To expand, confirm both consents and tick the reviewed-batch box before the next run. Reconfirm the outfit choice on resume or retry. Future runs with the option enabled skip unchanged photos already scanned for clothing, including photos with no person detected.
+4. After review, publish with `uv run --locked python -m api.hosted --publish` and restart Render. This replaces the hosted index and clears active sessions on restart. Deployment alone cannot populate outfits.
+
+The PC stores appearance vectors, clothing colour histograms, person boxes, capture times when supplied and hashed folder IDs in the private local SQLite file. Each person adds 1,536 vector bytes plus metadata. No body crops are stored. Turning off the option skips new clothing work and retains previous scans. Removing a photo from the album and running a complete listing clears its local records. Republish and restart to update the hosted copy.
+
 ## Rotated photos
 
 New photos get four detection passes at quarter turns. This uses more CPU. Unchanged photos still skip by default. To recover missed faces, enable **Also check older photos for rotated faces (once)** and confirm consent. For more than 50 photos, also tick **I reviewed the test batch. Include all remaining photos this time** after reviewing the sample. Click **Index new photos**. Successful rechecks replace prior detections and skip on later runs. Failed rechecks retain prior matches.

@@ -54,3 +54,7 @@ Choose a browser with a file save picker for large downloads. Other browsers buf
 ## Folder and date controls
 
 Choose a Drive folder to include its nested folders. Choose **All folders** to reset. The viewer, selection and ZIP downloads follow the visible list. **Newest first** and **Oldest first** use photo capture time when available and otherwise Drive creation time. Videos use Drive creation time. Missing dates appear last. Matches starts with **Best match**.
+
+## Possible outfit matches
+
+After the [organizer scan](INDEXING.md#optional-outfit-matching), choose **Include possible outfit matches** when submitting a selfie. Remi uses strong or confirmed face matches in trip photos as outfit examples. You can wear something else in the selfie. Open a suggestion to check the highlighted person. Similar clothing can be misleading. You can confirm, reject, skip or download without reviewing everything. An outfit suggestion never automatically confirms other photos. Delete your reference to clear the current search and its decisions. The shared album index remains with the organizer.

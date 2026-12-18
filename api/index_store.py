@@ -125,7 +125,7 @@ def plan(
         else:
             db.execute("DELETE FROM outfit_batch")
             if outfits:
-                db.execute("INSERT INTO outfit_batch VALUES(1)")
+                db.execute("INSERT INTO outfit_batch VALUES(?)", (int(revisit),))
         scanned = {
             row[0]
             for row in db.execute(

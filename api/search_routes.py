@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import os
 import sqlite3
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 from threading import Lock
@@ -19,6 +20,7 @@ from pydantic import BaseModel
 
 from api.check_drive import ROOT, connect
 from api.drive import DriveError
+from api.index_store import OUTFIT_VERSION
 from api.indexing import Extractor
 from api.search import Match, Review, SearchError, rank, reference
 from api.vision import OpenCVFaces
@@ -183,6 +185,22 @@ async def search(
 def current(response: Response, user: Owner) -> list[Result]:
     response.headers["Cache-Control"] = "no-store"
     return service.results(user, None)
+
+
+@router.get("/outfits")
+def outfit_status(user: Owner, response: Response) -> dict[str, bool]:
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        with closing(
+            sqlite3.connect(service.path.resolve().as_uri() + "?mode=ro", uri=True)
+        ) as db:
+            ready = db.execute(
+                "SELECT 1 FROM outfits JOIN outfit_scans ON photo=id WHERE version=? LIMIT 1",
+                (OUTFIT_VERSION,),
+            ).fetchone()
+            return {"available": bool(ready)}
+    except sqlite3.Error:
+        return {"available": False}
 
 
 @router.post("/review")

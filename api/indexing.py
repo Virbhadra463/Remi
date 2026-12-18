@@ -156,7 +156,10 @@ def run(
         keep_faces = (
             {r[0] for r in db.execute("SELECT id FROM photos")} if clothing else set()
         )
-        if revisit or resume or retry:
+        # A paused outfit-only backfill must preserve old face rows on resume.
+        if clothing and (resume or retry):
+            revisit = bool(db.execute("SELECT enabled FROM outfit_batch").fetchone()[0])
+        if revisit:
             keep_faces.intersection_update(
                 r[0] for r in db.execute("SELECT id FROM rotation_checked")
             )
