@@ -72,7 +72,11 @@ class SearchService:
         self.references: dict[bytes, Review] = {}
 
     def results(
-        self, user: bytes, data: bytes | None, consent: bool = False
+        self,
+        user: bytes,
+        data: bytes | None,
+        consent: bool = False,
+        outfit_consent: bool = False,
     ) -> list[Result]:
         with self.lock:
             if data is None and user not in self.references:
@@ -83,7 +87,10 @@ class SearchService:
                 if self.engine is None:
                     self.engine = OpenCVFaces()
                 state = (
-                    Review(reference(self.engine, data, consent=consent))
+                    Review(
+                        reference(self.engine, data, consent=consent),
+                        outfits=outfit_consent,
+                    )
                     if data is not None
                     else self.references[user]
                 )
@@ -146,6 +153,7 @@ async def search(
     request: Request,
     response: Response,
     user: Owner,
+    x_outfit_consent: Annotated[str | None, Header()] = None,
     x_face_consent: Annotated[str | None, Header()] = None,
 ) -> list[Result]:
     if x_face_consent != "yes":
@@ -166,7 +174,9 @@ async def search(
     if not data:
         raise HTTPException(422, "empty_selfie")
     response.headers["Cache-Control"] = "no-store"
-    return await run_in_threadpool(service.results, user, bytes(data), True)
+    return await run_in_threadpool(
+        service.results, user, bytes(data), True, x_outfit_consent == "yes"
+    )
 
 
 @router.get("")
@@ -187,7 +197,8 @@ def nearby(user: Owner, response: Response) -> list[Result]:
     with service.lock:
         state = service.references.get(user)
         if not state or not any(
-            m.kind == "confirmed" and m.box for m in state.shown.values()
+            m.kind == "confirmed" and m.embedding is not None
+            for m in state.shown.values()
         ):
             raise HTTPException(409, "confirm_face_first")
     try:

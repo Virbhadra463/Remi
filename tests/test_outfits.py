@@ -2,11 +2,13 @@ from pathlib import Path
 from threading import Event
 from unittest.mock import Mock
 
+import numpy as np
 import pytest
 
-from api.drive import Inventory, Item
-from api.index_store import Clothing, Face, IndexStateError, writer
+from api.drive import Capture, Inventory, Item
+from api.index_store import Clothing, Face, IndexStateError, plan, save, writer
 from api.indexing import ImageError, run
+from api.search import Review, rank
 
 
 def test_outfit_upgrade(tmp_path: Path) -> None:
@@ -61,3 +63,66 @@ def test_outfit_upgrade(tmp_path: Path) -> None:
     assert run(path, src, engine, consent=True).indexed == 1
     with writer(path) as db:
         assert db.execute("SELECT count(*) FROM outfits").fetchone() == (0,)
+
+
+def test_outfit_search(tmp_path: Path) -> None:
+    path = tmp_path / "album"
+    face = np.eye(1, 128, dtype="<f4").tobytes()
+    other = np.eye(1, 128, k=1, dtype="<f4").tobytes()
+    box = (0.4, 0.05, 0.6, 0.2)
+    vec = np.zeros(768, dtype="<f2")
+    vec[[0, 512, 640]] = 1
+    body = (0.1, 0.01, 0.9, 0.95)
+    items = [
+        Item(
+            id=name,
+            md5Checksum="a",
+            mimeType="image/jpeg",
+            imageMediaMetadata=Capture(time="2026:01:01 10:00:00"),
+        )
+        for name in (
+            "anchor",
+            "back",
+            "conflict",
+            "nextday",
+            "different",
+            "group",
+            "otherbody",
+        )
+    ]
+    with writer(path) as db:
+        plan(db, items, "test", None, False, outfits=True)
+        for item in items:
+            faces = []
+            if item.id in ("anchor", "conflict", "group"):
+                faces.append(Face(box, 0.99, face if item.id == "anchor" else other))
+            if item.id == "group":
+                faces.append(Face((0, 0.02, 0.08, 0.15), 0.97, other))
+            if item.id == "otherbody":
+                faces.append(Face((0, 0.02, 0.04, 0.10), 0.98, other))
+                body = (0.35, 0.01, 0.95, 0.95)
+            if item.id == "nextday":
+                assert item.imageMediaMetadata
+                item.imageMediaMetadata.time = "2026:01:02 10:00:00"
+            clothes = Clothing(
+                body, 0, (np.roll(vec, 1) if item.id == "different" else vec).tobytes()
+            )
+            save(db, item.id, faces, clothing=[clothes], item=item)
+    assert [m.photo for m in rank(path, "test", face)] == ["anchor"]
+    review = Review(face, outfits=True)
+    results = rank(path, "test", face, review)
+    assert [(m.photo, m.kind) for m in results] == [
+        ("anchor", "match"),
+        ("back", "outfit"),
+        ("otherbody", "outfit"),
+    ]
+    assert results[1].embedding is None
+    review.history.append((results[1], False))
+    assert "back" not in [m.photo for m in rank(path, "test", face, review)]
+    review.history = [(results[0], False)]
+    assert rank(path, "test", face, review) == []
+    review.history = [(results[1], True)]
+    assert rank(path, "test", face, review)[0].kind == "confirmed"
+    with writer(path) as db:
+        db.execute("DROP TABLE outfits")
+    assert len(rank(path, "test", face, Review(face, outfits=True))) == 1

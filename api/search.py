@@ -13,6 +13,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from api.indexing import Extractor, ImageError
+from api.outfit_search import suggestions
 
 # Initial candidate threshold, not a verified identity decision.
 MIN_SIMILARITY = 0.40
@@ -42,6 +43,8 @@ class Review:
     history: list[tuple[Match, bool]] = field(default_factory=list, repr=False)
     times: dict[tuple[str, str], datetime] = field(default_factory=dict, repr=False)
     shown: dict[str, Match] = field(default_factory=dict, repr=False)
+
+    outfits: bool = False
 
     def token(self, photo: str, checksum: str, face: int | None = None) -> str:
         return hmac.digest(
@@ -164,6 +167,28 @@ def rank(
                     revision=photos[photo],
                 )
 
+        outfits: list[Match] = []
+        if state.outfits:
+            sources = {
+                m.photo: m.box
+                for m in best.values()
+                if m.embedding is not None
+                and m.box is not None
+                and (m.kind == "confirmed" or float(unit(m.embedding) @ target) >= 0.58)
+            }
+            for key, similarity, body in suggestions(
+                db, photos, sources, set(best) | rejected
+            ):
+                outfits.append(
+                    Match(
+                        key,
+                        similarity,
+                        body,
+                        state.token(key, photos[key]),
+                        "outfit",
+                        revision=photos[key],
+                    )
+                )
     ordered = sorted(
         best.values(), key=lambda m: (m.kind != "confirmed", -m.score, m.photo)
     )
@@ -174,12 +199,16 @@ def rank(
     anchors = sorted(
         state.times[(m.photo, m.revision)]
         for m in strong
-        if m.kind == "confirmed" and m.box and (m.photo, m.revision) in state.times
+        if m.kind == "confirmed"
+        and m.embedding is not None
+        and m.box
+        and (m.photo, m.revision) in state.times
     )
     neighbors = []
+    suggested = {m.photo for m in outfits}
     if anchors:
         for photo, checksum in photos.items():
-            if photo in best or photo in rejected:
+            if photo in best or photo in rejected or photo in suggested:
                 continue
             stamp = state.times.get((photo, checksum))
             if stamp is None:
@@ -202,6 +231,7 @@ def rank(
                 )
     return (
         strong
+        + outfits
         + possible
         + sorted(neighbors, key=lambda m: (m.delta or 0, m.photo))[:24]
     )

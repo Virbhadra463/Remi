@@ -38,7 +38,12 @@ def routes(friends: Friends, origin: str, app: FastAPI) -> None:
         CORSMiddleware,
         allow_origins=[origin],
         allow_methods=["GET", "POST", "DELETE"],
-        allow_headers=["Authorization", "Content-Type", "X-Face-Consent"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-Face-Consent",
+            "X-Outfit-Consent",
+        ],
         expose_headers=["Content-Disposition"],
     )
     app.dependency_overrides[search_routes.owner] = friends.owner
