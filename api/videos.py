@@ -6,7 +6,6 @@ from threading import Lock
 from urllib.parse import quote
 from zipfile import ZipFile
 
-import requests
 from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -14,7 +13,16 @@ from pydantic import BaseModel
 from api.check_drive import connect
 from api.downloads import FAILURES, HEADERS, Selection, Sink, filename
 from api.drive import Item
-from api.gallery import MediaInfo, media_info, opaque_key, require_album, small_preview
+from api.gallery import (
+    MediaInfo,
+    borrow,
+    media_info,
+    opaque_key,
+    require_album,
+    small_preview,
+    thumb_slots,
+    thumbnails,
+)
 from api.search_routes import Owner
 
 router = APIRouter(prefix="/api/videos")
@@ -76,10 +84,20 @@ def poster(key: str, user: Owner) -> Response:
     if not item:
         raise HTTPException(404, "not_indexed")
     try:
-        drive = connect()
-        with drive.session, requests.Session() as media:
-            url = drive.authorize_video(item.id, item.md5Checksum or "").thumbnailLink
-            data = small_preview(url, media) if url else None
+        with thumb_slots, borrow(item.id, connect) as client:
+            url = client.drive.authorize_video(
+                item.id, item.md5Checksum or ""
+            ).thumbnailLink
+            cache_key = (
+                client.drive.root,
+                f"video:{item.id}",
+                item.md5Checksum or "",
+            )
+            data = thumbnails.get(cache_key)
+            if data is None and url:
+                data = small_preview(url, client.media)
+                if data:
+                    thumbnails.put(cache_key, data)
             if data:
                 mime = (
                     "image/png"

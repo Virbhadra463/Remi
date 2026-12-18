@@ -2,8 +2,19 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, Film, RefreshCw } from "lucide-react";
+import {
+  ArrowLeft,
+  ExternalLink,
+  Film,
+  RefreshCcw,
+  RefreshCw,
+} from "lucide-react";
 import { api } from "../service";
+import {
+  getCachedVideoPosterUrl,
+  loadVideoPosterUrl,
+  primeVideoPosters,
+} from "../thumbnails";
 import { ShowMore } from "./ShowMore";
 import { Button } from "./Button";
 import { useMediaFilters, type MediaInfo } from "./MediaFilters";
@@ -25,36 +36,58 @@ function duration(ms: number) {
 
 function Poster({ id }: { id: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const cached = getCachedVideoPosterUrl(id);
   const [url, setUrl] = useState("");
+  const displayUrl = url || cached || "";
+  const [failed, fail] = useState(false);
+  const [attempt, retry] = useState(0);
   useEffect(() => {
+    if (cached) return;
     const abort = new AbortController();
-    let src = "";
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
         observer.disconnect();
-        api("videos/" + id, { signal: abort.signal })
-          .then((r) => r.blob())
-          .then((blob) => {
-            if (!abort.signal.aborted) {
-              src = URL.createObjectURL(blob);
-              setUrl(src);
-            }
+        loadVideoPosterUrl(id, abort.signal)
+          .then((src) => {
+            if (!abort.signal.aborted) setUrl(src);
           })
-          .catch(() => {});
+          .catch(() => {
+            if (!abort.signal.aborted) fail(true);
+          });
       },
-      { rootMargin: "180px" },
+      { rootMargin: "320px 0px" },
     );
     observer.observe(ref.current!);
     return () => {
       observer.disconnect();
       abort.abort();
-      if (src) URL.revokeObjectURL(src);
     };
-  }, [id]);
+  }, [id, attempt, cached]);
   return (
     <div ref={ref} className="clipPoster">
-      {url ? <Image unoptimized fill src={url} alt="" /> : <Film size={38} />}
+      {failed ? (
+        <button
+          type="button"
+          onClick={() => {
+            fail(false);
+            retry((n) => n + 1);
+          }}
+        >
+          <RefreshCcw size={18} />
+          Retry preview
+        </button>
+      ) : displayUrl ? (
+        <Image
+          unoptimized
+          fill
+          src={displayUrl}
+          alt=""
+          onError={() => fail(true)}
+        />
+      ) : (
+        <Film size={38} />
+      )}
     </div>
   );
 }
@@ -76,7 +109,10 @@ export function Videos({ back }: { back: () => void }) {
     api("videos", { signal: abort.signal })
       .then((r) => r.json())
       .then((items: Clip[]) => {
-        if (!abort.signal.aborted) setClips(items);
+        if (!abort.signal.aborted) {
+          setClips(items);
+          primeVideoPosters(items.map((c) => c.key));
+        }
       })
       .catch(() => {
         if (!abort.signal.aborted) fail(true);

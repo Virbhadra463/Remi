@@ -2,9 +2,7 @@ import Image from "next/image";
 import { useEffect, useState, useRef } from "react";
 import { RefreshCcw } from "lucide-react";
 import type { Match } from "../service";
-import { loadPhoto } from "../thumbnails";
-
-const gridImages = new Map<string, string>();
+import { getCachedPhotoUrl, loadPhotoUrl } from "../thumbnails";
 
 export function Photo({
   id,
@@ -18,21 +16,24 @@ export function Photo({
   interim?: boolean;
 }) {
   const node = useRef<HTMLSpanElement>(null);
-  const [tile] = useState(() => (interim ? gridImages.get(id) : undefined));
-  const [src, setSrc] = useState(tile || "");
+  const cached = !large ? getCachedPhotoUrl(id) : undefined;
+  const [src, setSrc] = useState("");
+  const displaySrc = interim ? cached || "" : src || cached || "";
   const [failed, fail] = useState(false);
   const [attempt, retry] = useState(0);
   useEffect(() => {
-    if (tile) return;
+    if (interim || cached) return;
     const controller = new AbortController();
-    let url = "";
+    let unmanagedUrl = "";
     async function load() {
       try {
-        const blob = await loadPhoto(id, large, controller.signal);
-        if (controller.signal.aborted) return;
-        url = URL.createObjectURL(blob);
-        if (!large && !interim) gridImages.set(id, url);
-        setSrc(url);
+        const result = await loadPhotoUrl(id, large, controller.signal);
+        if (controller.signal.aborted) {
+          if (!result.managed) URL.revokeObjectURL(result.url);
+          return;
+        }
+        if (!result.managed) unmanagedUrl = result.url;
+        setSrc(result.url);
       } catch {
         if (!controller.signal.aborted) fail(true);
       }
@@ -50,10 +51,9 @@ export function Photo({
     return () => {
       controller.abort();
       observer.disconnect();
-      if (gridImages.get(id) === url) gridImages.delete(id);
-      if (url) URL.revokeObjectURL(url);
+      if (unmanagedUrl) URL.revokeObjectURL(unmanagedUrl);
     };
-  }, [id, large, attempt, interim, tile]);
+  }, [id, large, attempt, interim, cached]);
   return (
     <span className="photo" ref={node}>
       {failed && interim ? null : failed ? (
@@ -66,9 +66,9 @@ export function Photo({
           <RefreshCcw size={18} />
           Retry preview
         </button>
-      ) : src ? (
+      ) : displaySrc ? (
         <Image
-          src={src}
+          src={displaySrc}
           fill
           unoptimized
           alt={alt}

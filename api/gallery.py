@@ -5,13 +5,12 @@ import hmac
 import os
 import sqlite3
 from collections import OrderedDict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache
 from io import BytesIO
-from pathlib import Path
 from queue import Empty, LifoQueue
 from threading import BoundedSemaphore, Lock, Thread
 from time import monotonic, time
@@ -65,7 +64,7 @@ class Thumbnails:
 
 @dataclass
 class PreviewClient:
-    config: tuple[str, Path, int, int]
+    config: tuple[object, ...]
     drive: Drive
     media: requests.Session
 
@@ -121,10 +120,22 @@ def opaque_key(user: bytes, file_id: str) -> str:
 
 
 @contextmanager
-def borrow(file_id: str) -> Iterator[PreviewClient]:
-    root, path = drive_config()
-    stat = path.stat()
-    config = (root, path, stat.st_mtime_ns, stat.st_size)
+def borrow(
+    file_id: str, connector: Callable[[], Drive] | None = None
+) -> Iterator[PreviewClient]:
+    fn = connector or connect
+    try:
+        root, path = drive_config()
+        stat = path.stat()
+        config: tuple[object, ...] = (
+            fn,
+            root,
+            path,
+            stat.st_mtime_ns,
+            stat.st_size,
+        )
+    except (OSError, ValueError):
+        config = (fn,)
     try:
         client = clients.get_nowait()
     except Empty:
@@ -132,7 +143,7 @@ def borrow(file_id: str) -> Iterator[PreviewClient]:
     if client is None or client.config != config:
         if client:
             client.close()
-        client = PreviewClient(config, connect(), requests.Session())
+        client = PreviewClient(config, fn(), requests.Session())
     try:
         yield client
     except BaseException:

@@ -120,3 +120,53 @@ def test_media_selection(monkeypatch: pytest.MonkeyPatch) -> None:
         with pytest.raises(DriveError, match="content_changed"):
             list(drive.stream_video("1", "bad"))
         assert not Item(id="test", mimeType="image/heic", name="x.mov").is_video()
+
+
+def test_video_poster_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+    from unittest.mock import MagicMock, Mock
+
+    import requests
+
+    from api import gallery
+
+    key = "v" * 43
+    monkeypatch.setenv("REMI_SEARCH_KEYS", key)
+    monkeypatch.setenv("REMI_ORGANIZER_KEY", key)
+    drive = Drive(requests.Session(), "root")
+    row = {
+        "id": "vid1",
+        "name": "clip.MP4",
+        "mimeType": "video/mp4",
+        "md5Checksum": "sum1",
+        "parents": ["root"],
+        "thumbnailLink": "https://lh3.googleusercontent.com/poster",
+        "trashed": False,
+    }
+
+    def get(path: str, params: dict[str, str] | None = None) -> MagicMock:
+        res = MagicMock()
+        res.__enter__.return_value = res
+        if path == "":
+            res.json.return_value = {"files": [row]}
+        elif path == "/root":
+            res.json.return_value = {"id": "root", "mimeType": "application/vnd.google-apps.folder", "parents": []}
+        else:
+            res.json.return_value = row
+        return res
+
+    monkeypatch.setattr(drive, "_get", get)
+    monkeypatch.setattr(videos, "connect", lambda: drive)
+    gallery.thumbnails.items.clear()
+    gallery.thumbnails.size = 0
+    fetches = Mock(return_value=b"\x89PNG\r\n\x1a\nposter")
+    monkeypatch.setattr(videos, "small_preview", fetches)
+    with TestClient(app, client=("127.0.0.1", 9999)) as client:
+        client.headers["Authorization"] = "Bearer " + key
+        video_key = client.get("/api/videos").json()[0]["key"]
+        first = client.get("/api/videos/" + video_key)
+        second = client.get("/api/videos/" + video_key)
+        assert first.status_code == 200 and first.content == b"\x89PNG\r\n\x1a\nposter"
+        assert second.status_code == 200 and second.content == first.content
+        assert fetches.call_count == 1
+        row["trashed"] = True
+        assert client.get("/api/videos/" + video_key).status_code == 502
