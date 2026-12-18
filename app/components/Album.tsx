@@ -80,9 +80,11 @@ function Viewer({
 export function Album({
   ready,
   hosted = false,
+  trusted = false,
 }: {
   ready: boolean;
   hosted?: boolean;
+  trusted?: boolean;
 }) {
   const [view, show] = useState<"home" | "all" | "matches" | "videos">("home");
   const [all, setAll] = useState<string[]>([]);
@@ -219,10 +221,17 @@ export function Album({
               <em>memories.</em>
             </h1>
             <p>One selfie to find the trip photos you’re in.</p>
-            <Button onClick={() => setMode("upload")} disabled={!ready}>
-              <Upload size={21} />
-              Upload your selfie
-            </Button>
+            {trusted && hits ? (
+              <Button onClick={() => navigate("matches")}>
+                <Images size={21} />
+                View my matches
+              </Button>
+            ) : (
+              <Button onClick={() => setMode("upload")} disabled={!ready}>
+                <Upload size={21} />
+                Upload your selfie
+              </Button>
+            )}
             <Button
               variant="plain"
               disabled={!ready}
@@ -352,10 +361,18 @@ export function Album({
           <button
             onClick={async () => {
               try {
-                await api("session", { method: "DELETE" });
+                if (trusted) {
+                  const res = await fetch("/api/device", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "logout" }),
+                    redirect: "error",
+                  });
+                  if (!res.ok) throw Error();
+                } else await api("session", { method: "DELETE" });
                 location.reload();
               } catch {
-                warn("Couldn’t sign out. Try again or close this tab.");
+                warn("Couldn’t sign out. Check your connection and try again.");
               }
             }}
           >
@@ -369,6 +386,7 @@ export function Album({
       {mode && (
         <Selfie
           hosted={hosted}
+          trusted={trusted}
           camera={mode === "camera"}
           close={() => setMode(null)}
           onMatches={(data) => {

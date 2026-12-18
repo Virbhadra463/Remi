@@ -7,11 +7,13 @@ import { Button } from "./Button";
 
 export function Selfie({
   hosted,
+  trusted,
   camera,
   close,
   onMatches,
 }: {
   hosted: boolean;
+  trusted: boolean;
   camera: boolean;
   close: () => void;
   onMatches: (data: Match[]) => void;
@@ -285,9 +287,11 @@ export function Selfie({
               disabled={busy}
               onChange={(e) => agree(e.target.checked)}
             />
-            {hosted
-              ? "I agree to send this selfie or selected frame to Remi for face matching. My reference stays in server memory until deletion, sign-out, session expiry or restart."
-              : "I agree to face matching on this PC. Remi keeps my face reference in memory until I delete it or stop the server."}
+            {trusted
+              ? "I agree to face matching and saving my encrypted face reference until I delete it, sign out or the 30-day sign-in expires. Remi discards the selfie."
+              : hosted
+                ? "I agree to send this selfie or selected frame to Remi for face matching. My reference stays in server memory until deletion, sign-out, session expiry or restart."
+                : "I agree to face matching on this PC. Remi keeps my face reference in memory until I delete it or stop the server."}
           </label>
           {available ? (
             <label className="consent">

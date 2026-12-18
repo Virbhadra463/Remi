@@ -23,6 +23,9 @@ type Identity = {
 
 export function Invitation({ origin }: { origin: string }) {
   const button = useRef<HTMLDivElement>(null);
+  const remember = useRef<HTMLInputElement>(null);
+  const [trusted, setTrusted] = useState(false);
+  const [showChoice, choose] = useState(false);
   const [ready, unlock] = useState(false);
   const [message, say] = useState(
     origin
@@ -41,6 +44,23 @@ export function Invitation({ origin }: { origin: string }) {
       button.current?.replaceChildren();
     }
     async function start() {
+      const saved = await fetch("/api/device", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "restore" }),
+        signal: controller.signal,
+        redirect: "error",
+      });
+      if (controller.signal.aborted) return;
+      if (saved.status === 200) {
+        const { token } = await saved.json();
+        if (!/^[a-zA-Z0-9_-]{43}$/.test(token)) throw Error();
+        signIn(origin, token);
+        setTrusted(true);
+        unlock(true);
+        return;
+      }
+      if (saved.status !== 204) throw Error();
       const res = await fetch(origin + "/api/challenge", {
         method: "POST",
         redirect: "error",
@@ -59,13 +79,21 @@ export function Invitation({ origin }: { origin: string }) {
           nonce,
           callback: async ({ credential }) => {
             try {
-              const login = await fetch(origin + "/api/session", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ nonce, credential }),
-                redirect: "error",
-                signal: controller.signal,
-              });
+              const persist = remember.current?.checked === true;
+              const login = await fetch(
+                persist ? "/api/device" : origin + "/api/session",
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(
+                    persist
+                      ? { action: "login", nonce, credential }
+                      : { nonce, credential },
+                  ),
+                  redirect: "error",
+                  signal: controller.signal,
+                },
+              );
               if (login.status === 403)
                 return fail(
                   registration === "open"
@@ -76,6 +104,7 @@ export function Invitation({ origin }: { origin: string }) {
               const { token } = await login.json();
               if (!/^[a-zA-Z0-9_-]{43}$/.test(token)) throw Error();
               signIn(origin, token);
+              setTrusted(persist);
               unlock(true);
             } catch {
               fail("Sign-in expired or unavailable. Please try again.");
@@ -87,6 +116,7 @@ export function Invitation({ origin }: { origin: string }) {
             ? "Sign in with Google to browse and download the trip photos."
             : "Use the Google account your trip organizer invited.",
         );
+        choose(true);
         identity.renderButton(button.current, {
           theme: "outline",
           size: "large",
@@ -100,7 +130,7 @@ export function Invitation({ origin }: { origin: string }) {
       script.remove();
     };
   }, [origin]);
-  if (ready) return <Album ready hosted />;
+  if (ready) return <Album ready hosted trusted={trusted} />;
   return (
     <main>
       <header className="mast">
@@ -120,6 +150,18 @@ export function Invitation({ origin }: { origin: string }) {
             <em>memories.</em>
           </h1>
           <p role="status">{message}</p>
+          {showChoice && !retry && (
+            <label className="consent trustedDevice">
+              <input type="checkbox" ref={remember} />
+              <span>
+                Remember me for 30 days{" "}
+                <small>
+                  Keep me signed in and save my encrypted face reference for
+                  this browser. Use only on a private device.
+                </small>
+              </span>
+            </label>
+          )}
           <div ref={button} />
           {retry && (
             <button onClick={() => location.reload()}>Try again</button>
