@@ -19,6 +19,7 @@ from google.auth.exceptions import GoogleAuthError
 from pydantic import BaseModel
 
 from api.check_drive import ROOT, connect
+from api.devices import Devices, Grant
 from api.drive import DriveError
 from api.index_store import OUTFIT_VERSION
 from api.indexing import Extractor
@@ -72,6 +73,7 @@ class SearchService:
         self.engine = engine
         self.lock = Lock()
         self.references: dict[bytes, Review] = {}
+        self.saved: dict[bytes, tuple[Devices, Grant]] = {}
 
     def results(
         self,
@@ -101,6 +103,9 @@ class SearchService:
                 raise HTTPException(422, str(exc)) from None
             except (sqlite3.Error, OSError, ValueError, cv2.error):
                 raise HTTPException(503, "search_unavailable") from None
+            if data is not None and user in self.saved:
+                devices, grant = self.saved[user]
+                devices.save(grant, state.reference, state.outfits)
             self.references[user] = state
             return result
 
@@ -245,5 +250,8 @@ def nearby(user: Owner, response: Response) -> list[Result]:
 @router.delete("", status_code=204)
 def delete(user: Owner) -> Response:
     with service.lock:
+        if user in service.saved:
+            devices, grant = service.saved[user]
+            devices.save(grant, None)
         service.references.pop(user, None)
     return Response(status_code=204, headers={"Cache-Control": "no-store"})

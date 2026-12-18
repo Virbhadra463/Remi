@@ -357,6 +357,17 @@
     "testedAt": "2026-12-18T09:39:10Z"
   },
   {
+    "id": "F12-trusted",
+    "phase": 9,
+    "title": "Optional trusted browser and encrypted saved face reference",
+    "dependencies": ["F07-access"],
+    "acceptanceCriteria": ["Restore an invited account and opted-in reference after restart for up to 30 days. Never persist selfies. Verify expiry, deletion, isolation, revocation and sign-out."],
+    "verificationCommands": ["uv run --locked pytest tests/test_devices.py", "npm run verify", "node scripts/invitation-browser.mjs"],
+    "status": "in_progress",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
     "id": "F07",
     "phase": 6,
     "title": "Hosted readiness",

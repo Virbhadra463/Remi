@@ -10,12 +10,13 @@ from contextlib import asynccontextmanager, closing, suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
 from api import downloads, gallery, search_routes, videos
 from api.check_drive import connect
+from api.devices import Devices
 from api.friends import Friends
 from api.hosted import Query, Turso, restore
 from api.models import paths
@@ -58,8 +59,13 @@ def routes(friends: Friends, origin: str, app: FastAPI) -> None:
 
 
 async def cleanup(friends: Friends) -> None:
+    ticks = 0
     while True:
         await asyncio.sleep(60)
+        ticks += 1
+        if ticks % 60 == 0 and friends.devices:
+            with suppress(HTTPException):
+                await run_in_threadpool(friends.devices.sweep)
         await run_in_threadpool(friends.prune)
 
 
@@ -103,6 +109,13 @@ def create() -> FastAPI:
                 base64.b64decode(os.environ["REMI_INDEX_KEY"], validate=True),
                 path,
             )
+            friends.devices = Devices(
+                Turso(),
+                base64.b64decode(os.environ["REMI_INDEX_KEY"], validate=True),
+                client,
+            )
+            if not friends.open_registration:
+                friends.devices.restrict(emails)
             search_routes.service.path = path
             task = asyncio.create_task(cleanup(friends))
             try:
@@ -112,6 +125,7 @@ def create() -> FastAPI:
                 with suppress(asyncio.CancelledError):
                     await task
                 search_routes.service.references.clear()
+                search_routes.service.saved.clear()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     if configured:

@@ -13,6 +13,8 @@ from google.auth.transport.requests import Request
 from google.oauth2 import id_token
 from pydantic import BaseModel, Field
 
+from api.devices import Devices, Grant
+from api.search import Review
 from api.search_routes import auth, service
 
 
@@ -20,7 +22,12 @@ class FriendKey(bytes):
     """Only issued by the hosted dependency after session validation."""
 
 
+class Resume(BaseModel):
+    device: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
+
+
 class Login(BaseModel):
+    remember: bool = False
     credential: str = Field(min_length=1, max_length=8192)
     nonce: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
 
@@ -39,16 +46,22 @@ class Friends:
         self.emails = emails
         self.challenges: dict[str, float] = {}
         self.sessions: dict[bytes, tuple[str, float]] = {}
+        self.devices: Devices | None = None
+        self.trusted: dict[bytes, tuple[Grant, str]] = {}
+        self.storage_lock = Lock()
         self.lock = Lock()
         self.router = APIRouter(prefix="/api")
         self.router.add_api_route("/challenge", self.challenge, methods=["POST"])
         self.router.add_api_route("/session", self.login, methods=["POST"])
         self.router.add_api_route("/session", self.logout, methods=["DELETE"])
+        self.router.add_api_route("/session/restore", self.restore, methods=["POST"])
 
     def drop(self, user: bytes) -> None:
         self.sessions.pop(user, None)
+        self.trusted.pop(user, None)
         with service.lock:
             service.references.pop(user, None)
+            service.saved.pop(user, None)
 
     def prune(self) -> None:
         with self.lock:
@@ -105,15 +118,54 @@ class Friends:
             and not (email.endswith("@gmail.com") or claims.get("hd"))
         ):
             raise HTTPException(403, "not_invited")
+        response.headers["Cache-Control"] = "no-store"
+        with self.storage_lock:
+            if login.remember:
+                if self.devices is None:
+                    raise HTTPException(503, "device_storage_unavailable")
+                secret, grant = self.devices.issue(identity)
+                return {"token": self.activate(identity, grant), "device": secret}
+            if self.devices:
+                self.devices.revoke(identity)
+            return {"token": self.activate(identity)}
+
+    def activate(
+        self,
+        identity: str,
+        grant: Grant | None = None,
+        reference: bytes | None = None,
+        outfits: bool = False,
+    ) -> str:
         token = secrets.token_urlsafe(32)
         user = hashlib.sha256(token.encode()).digest()
         with self.lock:
             for previous, (address, _) in list(self.sessions.items()):
                 if address == identity:
                     self.drop(previous)
-            self.sessions[user] = (identity, time.monotonic() + 3600)
+            duration = min(3600.0, grant.expires - time.time()) if grant else 3600.0
+            self.sessions[user] = (identity, time.monotonic() + duration)
+            if grant and self.devices:
+                self.trusted[user] = (grant, token)
+                with service.lock:
+                    service.saved[user] = (self.devices, grant)
+                    if reference:
+                        service.references[user] = Review(reference, outfits=outfits)
+        return token
+
+    def restore(self, body: Resume, response: Response) -> dict[str, str]:
         response.headers["Cache-Control"] = "no-store"
-        return {"token": token}
+        with self.storage_lock:
+            if self.devices is None:
+                raise HTTPException(401, "device_expired")
+            grant, reference, outfits = self.devices.restore(body.device)
+            if not self.allowed(grant.identity):
+                self.devices.revoke(grant.identity)
+                raise HTTPException(401, "device_expired")
+            with self.lock:
+                for user, (current, token) in self.trusted.items():
+                    if current == grant and self.sessions[user][1] > time.monotonic():
+                        return {"token": token}
+            return {"token": self.activate(grant.identity, grant, reference, outfits)}
 
     def owner(
         self, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(auth)]
@@ -129,7 +181,10 @@ class Friends:
     def logout(
         self, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(auth)]
     ) -> Response:
-        user = self.owner(credentials)
-        with self.lock:
-            self.drop(user)
+        with self.storage_lock:
+            user = self.owner(credentials)
+            if user in self.trusted and self.devices:
+                self.devices.revoke(self.trusted[user][0].identity)
+            with self.lock:
+                self.drop(user)
         return Response(status_code=204, headers={"Cache-Control": "no-store"})
