@@ -8,6 +8,7 @@ from collections import OrderedDict
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
+from datetime import datetime
 from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
@@ -20,10 +21,11 @@ import requests
 from fastapi import APIRouter, HTTPException, Response
 from google.auth.exceptions import GoogleAuthError
 from PIL import Image
+from pydantic import BaseModel
 
 from api.check_drive import connect, drive_config
 from api.decoding import decode
-from api.drive import Drive, DriveError
+from api.drive import Drive, DriveError, Item
 from api.friends import FriendKey
 from api.indexing import ImageError
 from api.search_routes import Owner, service
@@ -268,6 +270,46 @@ def photos(user: Owner, response: Response) -> list[str]:
     if keys:
         refresh.request(Store(service.path))
     return keys
+
+
+class MediaInfo(BaseModel):
+    folders: list[tuple[str, str]]
+    date: str | None
+
+
+def media_info(user: bytes, item: Item) -> MediaInfo:
+    taken = item.imageMediaMetadata.time if item.imageMediaMetadata else None
+    date = item.createdTime
+    if taken:
+        try:
+            date = datetime.strptime(taken, "%Y:%m:%d %H:%M:%S").isoformat()
+        except ValueError:
+            pass
+    return MediaInfo(
+        folders=[
+            (opaque_key(user, "folder:" + key), name) for key, name in item.folder_path
+        ],
+        date=date,
+    )
+
+
+@router.get("/details")
+def details(user: Owner, response: Response) -> dict[str, MediaInfo]:
+    response.headers["Cache-Control"] = "private, no-store"
+    indexed = catalog(user)
+    if not indexed:
+        return {}
+    try:
+        drive = connect()
+        with drive.session:
+            photos = drive.scan().photos
+    except (DriveError, OSError, ValueError, GoogleAuthError):
+        raise HTTPException(502, "details_unavailable") from None
+    return {
+        key: media_info(user, item)
+        for item in photos
+        if indexed.get(key := opaque_key(user, item.id)) == (item.id, item.md5Checksum)
+    }
 
 
 @router.get("/{key}")

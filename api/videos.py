@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from api.check_drive import connect
 from api.downloads import FAILURES, HEADERS, Selection, Sink, filename
 from api.drive import Item
-from api.gallery import opaque_key, require_album, small_preview
+from api.gallery import MediaInfo, media_info, opaque_key, require_album, small_preview
 from api.search_routes import Owner
 
 router = APIRouter(prefix="/api/videos")
@@ -23,6 +23,7 @@ _scan = Lock()
 
 
 class Clip(BaseModel):
+    info: MediaInfo
     key: str
     name: str
     size: int | None
@@ -49,6 +50,7 @@ def listing(user: Owner, response: Response) -> list[Clip]:
         raise HTTPException(502, "videos_unavailable") from None
     return [
         Clip(
+            info=media_info(user, v),
             key=k,
             name=filename(v.name or "video", set()),
             size=v.size,

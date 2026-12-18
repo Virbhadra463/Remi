@@ -50,6 +50,8 @@ class VideoMetadata(BaseModel):
 
 
 class Item(BaseModel):
+    folder_path: tuple[tuple[str, str], ...] = Field(default=(), exclude=True)
+    createdTime: str | None = None
     videoMediaMetadata: VideoMetadata | None = None
     name: str | None = None
     imageMediaMetadata: Capture | None = None
@@ -137,15 +139,15 @@ class Drive:
         if root.id != self.root or root.trashed or root.mimeType != FOLDER:
             raise DriveError("invalid_folder")
         queue = deque([root.id])
-        folders = {root.id}
+        folders: dict[str, tuple[tuple[str, str], ...]] = {root.id: ()}
         photos: dict[str, Item] = {}
         clips: dict[str, Item] = {}
         pages = 0
         extra = ",thumbnailLink" if thumbnails else ""
         media = (
-            "name,videoMediaMetadata(durationMillis)"
+            "name,createdTime,videoMediaMetadata(durationMillis)"
             if videos
-            else "imageMediaMetadata(time)"
+            else "name,createdTime,imageMediaMetadata(time)"
         )
         while queue:
             parent = queue.popleft()
@@ -166,11 +168,16 @@ class Drive:
                     if item.trashed:
                         continue
                     if item.mimeType == FOLDER and item.id not in folders:
-                        folders.add(item.id)
+                        folders[item.id] = (
+                            *folders[parent],
+                            (item.id, item.name or "Unnamed folder"),
+                        )
                         queue.append(item.id)
                     elif videos and item.is_video():
+                        item.folder_path = folders[parent]
                         clips[item.id] = item
                     elif not videos and item.mimeType.startswith("image/"):
+                        item.folder_path = folders[parent]
                         photos[item.id] = item
                 token = page.nextPageToken
                 if not token:
