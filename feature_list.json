@@ -335,6 +335,17 @@
     "testedAt": "2026-12-18T07:33:19.714Z"
   },
   {
+    "id": "F10-drive-video",
+    "phase": 8,
+    "title": "Open video tiles in Google Drive",
+    "dependencies": ["F08-videos"],
+    "acceptanceCriteria": ["Open the correct Drive file without fetching video bytes in Remi. Preserve selection and original downloads."],
+    "verificationCommands": ["npm run verify", "uv run --locked python -m scripts.check_gallery"],
+    "status": "in_progress",
+    "evidence": [],
+    "testedAt": null
+  },
+  {
     "id": "F07",
     "phase": 6,
     "title": "Hosted readiness",

@@ -53,6 +53,7 @@ class Item(BaseModel):
     folder_path: tuple[tuple[str, str], ...] = Field(default=(), exclude=True)
     createdTime: str | None = None
     videoMediaMetadata: VideoMetadata | None = None
+    resourceKey: str | None = None
     name: str | None = None
     imageMediaMetadata: Capture | None = None
     id: DriveID
@@ -145,7 +146,7 @@ class Drive:
         pages = 0
         extra = ",thumbnailLink" if thumbnails else ""
         media = (
-            "name,createdTime,videoMediaMetadata(durationMillis)"
+            "name,createdTime,resourceKey,videoMediaMetadata(durationMillis)"
             if videos
             else "name,createdTime,imageMediaMetadata(time)"
         )

@@ -23,6 +23,7 @@ _scan = Lock()
 
 
 class Clip(BaseModel):
+    drive_url: str
     info: MediaInfo
     key: str
     name: str
@@ -50,6 +51,8 @@ def listing(user: Owner, response: Response) -> list[Clip]:
         raise HTTPException(502, "videos_unavailable") from None
     return [
         Clip(
+            drive_url=f"https://drive.google.com/file/d/{v.id}/view"
+            + (f"?resourcekey={quote(v.resourceKey, safe='')}" if v.resourceKey else ""),
             info=media_info(user, v),
             key=k,
             name=filename(v.name or "video", set()),

@@ -23,6 +23,7 @@ def test_media_selection(monkeypatch: pytest.MonkeyPatch) -> None:
     rows = [
         {
             "id": str(i),
+            "resourceKey": "key&extra" if i == 0 else None,
             "name": name,
             "mimeType": mime,
             "parents": ["nested"],
@@ -68,6 +69,10 @@ def test_media_selection(monkeypatch: pytest.MonkeyPatch) -> None:
         assert client.get(route).status_code == 403
         client.headers["Authorization"] = "Bearer " + key
         result = client.get(route).json()
+        assert result[0]["drive_url"] == (
+            "https://drive.google.com/file/d/0/view?resourcekey=key%26extra"
+        )
+        assert result[1]["drive_url"] == "https://drive.google.com/file/d/1/view"
         assert [v["name"] for v in result] == [
             "same.MOV",
             "same.MOV",
