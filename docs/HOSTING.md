@@ -6,7 +6,7 @@ The hosted interface is separate from Remi-Gallery.cmd. The local launcher keeps
 
 Set `REMI_OPEN_REGISTRATION=true` on the Render API to allow every verified Google account to view and download the entire album. Anyone who knows or discovers the site can sign in. No signup roster is stored. This setting remains active until you turn it off.
 
-To close registration, set the value to `false` in Render Environment and deploy. This replaces the running process, ends sessions and restores the existing REMI_EMAILS list. Suspending Render instead leaves the setting unchanged for the next startup. Neither operation changes Google Drive link sharing.
+To close registration, set the value to `false` in Render Environment and deploy. This replaces the running process and restores the existing REMI_EMAILS list. Startup removes saved grants outside the invitation list. Suspending Render instead leaves the setting unchanged for the next startup. Neither operation changes Google Drive link sharing.
 
 ## Before inviting anyone
 
@@ -20,4 +20,10 @@ To close registration, set the value to `false` in Render Environment and deploy
 
 Index manually on the organizer PC. Run `uv run --locked python -m api.hosted --publish` to replace the encrypted snapshot deliberately. Back up secrets/index.key privately before replacing your PC. Restart the Render service to load the latest copy. Code updates on Render are manual. Vercel builds the linked main branch. Never upload the local working directory, configuration or preview database as a deployment bundle.
 
-The browser holds a one-hour session token in memory. Reloading requires a new sign-in. Signing in again replaces the previous session for that address. Sign out or delete your face reference before leaving. Closing a tab alone leaves server memory until expiration or restart. Downloads already saved are outside Remi's control. Free service sleep can interrupt activity. Monitor shared workspace quotas and avoid paid upgrades.
+## Trusted browsers
+
+On a private browser, tick **Remember me for 30 days** before Google sign-in. Upload a selfie once and agree to face matching. Returning to this browser restores the signed-in account and shows **View my matches**. Remi discards the original selfie. The saved reference and optional outfit preference expire 30 days from sign-in. Feedback and confirmations stay in session memory. Anyone using that browser profile can access the album during this period.
+
+**Delete my face reference** clears the saved reference and feedback while keeping you signed in. **Sign out** revokes the device and clears its reference. A fresh Google sign-in replaces any prior device for that account. Closing the tab or clearing cookies alone does not delete server data. Expired records are inaccessible and removed on startup or hourly while running. Saved downloads remain on your device.
+
+Leave the box unchecked on shared computers. That keeps the one-hour session and face reference in memory only. Reloading then requires Google sign-in. Render needs write access to the dedicated Turso database for trusted browsers. This requires no additional credentials on Vercel. Test with `uv run --locked python -m scripts.check_invitation` after a production build.

@@ -362,10 +362,10 @@
     "title": "Optional trusted browser and encrypted saved face reference",
     "dependencies": ["F07-access"],
     "acceptanceCriteria": ["Restore an invited account and opted-in reference after restart for up to 30 days. Never persist selfies. Verify expiry, deletion, isolation, revocation and sign-out."],
-    "verificationCommands": ["uv run --locked pytest tests/test_devices.py", "npm run verify", "node scripts/invitation-browser.mjs"],
-    "status": "in_progress",
-    "evidence": [],
-    "testedAt": null
+    "verificationCommands": ["uv run --locked pytest tests/test_devices.py", "npm run verify", "uv run --locked python -m scripts.check_invitation"],
+    "status": "passed",
+    "evidence": ["59 tests passed. Chrome verified the real cookie route with simulated identity and a reopened tab. Tests covered encrypted save, restart, revocation, expiry, deletion and logout. Synthetic Turso round-trip passed."],
+    "testedAt": "2026-12-18T09:52:45Z"
   },
   {
     "id": "F07",
