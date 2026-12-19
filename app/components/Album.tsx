@@ -33,14 +33,17 @@ import {
 function Viewer({
   keys,
   start,
+  resolveKey,
   close,
 }: {
   keys: string[];
   start: number;
+  resolveKey?: (id: string) => string;
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [pos, go] = useState(start);
+  const activeKey = resolveKey ? resolveKey(keys[pos]) : keys[pos];
   function step(by: number) {
     go((i) => (i + by + keys.length) % keys.length);
   }
@@ -63,10 +66,10 @@ function Viewer({
       <button aria-label="Close photo" className="close" onClick={close}>
         <X />
       </button>
-      <Original key={"save-" + keys[pos]} id={keys[pos]} />
+      <Original key={"save-" + activeKey} id={activeKey} />
       <Photo
-        key={keys[pos]}
-        id={keys[pos]}
+        key={activeKey}
+        id={activeKey}
         large
         alt={`Trip photo ${pos + 1}`}
       />
@@ -96,6 +99,9 @@ export function Album({
 }) {
   const [view, show] = useState<"home" | "all" | "matches" | "videos">("home");
   const [all, setAll] = useState<string[]>([]);
+  const [renderKeyMap, setRenderKeyMap] = useState<Map<string, string> | null>(
+    null,
+  );
   const [searchId, newSearch] = useState(0);
   const [hits, setHits] = useState<Match[] | null>(null);
   const [checks, setChecks] = useState(0);
@@ -181,10 +187,22 @@ export function Album({
         if (active) setHits(data);
       })
       .catch(() => {});
+    if (all.length > 0) {
+      api("photos")
+        .then((r) => r.json())
+        .then((renderKeys: string[]) => {
+          if (active && renderKeys.length === all.length) {
+            setRenderKeyMap(
+              new Map(all.map((fileId, i) => [fileId, renderKeys[i]])),
+            );
+          }
+        })
+        .catch(() => {});
+    }
     return () => {
       active = false;
     };
-  }, [renderReady]);
+  }, [renderReady, all]);
   useEffect(() => {
     if (hasR2Thumbs() || !all.length) return;
     const abort = new AbortController();
@@ -213,6 +231,8 @@ export function Album({
     view === "matches"
       ? shown.map((h) => h.photo_key)
       : allFilters.apply(all, (k) => k);
+  const toRenderKey = (id: string) =>
+    view === "matches" ? id : (renderKeyMap?.get(id) ?? id);
   return (
     <main>
       <header className="mast">
@@ -330,6 +350,7 @@ export function Album({
             key={view + searchId + filters.folder}
             ids={keys}
             photoInfo={info}
+            resolveKey={toRenderKey}
             confirmed={
               view === "matches"
                 ? shown
@@ -447,6 +468,7 @@ export function Album({
         <Viewer
           start={open.index}
           keys={open.keys}
+          resolveKey={toRenderKey}
           close={() => select(null)}
         />
       )}

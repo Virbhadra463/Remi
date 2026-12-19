@@ -76,12 +76,14 @@ export function Downloads({
   videoSizes,
   confirmed = [],
   ids,
+  resolveKey,
   children,
 }: {
   ids: string[];
   photoInfo?: Record<string, MediaInfo> | null;
   videoSizes?: Map<string, number>;
   confirmed?: string[];
+  resolveKey?: (id: string) => string;
   children: ReactNode;
 }) {
   const [selected, set] = useState(new Set<string>());
@@ -145,7 +147,9 @@ export function Downloads({
           <Button
             variant="outline"
             disabled={busy}
-            onClick={() => save(batch, true, bytes)}
+            onClick={() =>
+              save(resolveKey ? batch.map(resolveKey) : batch, true, bytes)
+            }
           >
             <FileArchive size={18} />{" "}
             {keys.length
