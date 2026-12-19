@@ -19,4 +19,8 @@ secrets/
 .ruff_cache/
 .mypy_cache/
 
+tools/.env*
+worker/.dev.vars
+worker/.wrangler/
+
 next-env.d.ts

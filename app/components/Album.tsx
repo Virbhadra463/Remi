@@ -23,7 +23,12 @@ import { Selfie } from "./Selfie";
 import { Videos } from "./Videos";
 import { useMediaFilters, type MediaInfo } from "./MediaFilters";
 import { api, access, type Match } from "../service";
-import { primeThumbnails } from "../thumbnails";
+import {
+  clearUserThumbCache,
+  hasR2Thumbs,
+  loadR2Manifest,
+  primeThumbnails,
+} from "../thumbnails";
 
 function Viewer({
   keys,
@@ -82,10 +87,12 @@ export function Album({
   ready,
   hosted = false,
   trusted = false,
+  renderReady = true,
 }: {
   ready: boolean;
   hosted?: boolean;
   trusted?: boolean;
+  renderReady?: boolean;
 }) {
   const [view, show] = useState<"home" | "all" | "matches" | "videos">("home");
   const [all, setAll] = useState<string[]>([]);
@@ -112,6 +119,33 @@ export function Album({
   }
   useEffect(() => {
     let active = true;
+    if (hasR2Thumbs()) {
+      loadR2Manifest()
+        .then((items) => {
+          if (!active) return;
+          const photos = items.filter((item) => item.type === "photo");
+          const ids = photos.map((item) => item.id);
+          setAll(ids);
+          setInfo(
+            Object.fromEntries(
+              photos.map((item) => [
+                item.id,
+                { date: item.date, folders: [] },
+              ]),
+            ),
+          );
+          primeThumbnails(ids);
+        })
+        .catch((e) => {
+          if (active) warn(e.message);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+      return () => {
+        active = false;
+      };
+    }
     if (access()) {
       api("search")
         .then((r) => r.json())
@@ -139,7 +173,20 @@ export function Album({
     };
   }, []);
   useEffect(() => {
-    if (!all.length) return;
+    if (!hasR2Thumbs() || !renderReady || !access()) return;
+    let active = true;
+    api("search")
+      .then((r) => r.json())
+      .then((data) => {
+        if (active) setHits(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [renderReady]);
+  useEffect(() => {
+    if (hasR2Thumbs() || !all.length) return;
     const abort = new AbortController();
     api("photos/details", { signal: abort.signal })
       .then((r) => r.json())
@@ -367,6 +414,7 @@ export function Album({
                   });
                   if (!res.ok) throw Error();
                 } else await api("session", { method: "DELETE" });
+                await clearUserThumbCache();
                 location.reload();
               } catch {
                 warn("Couldn’t sign out. Check your connection and try again.");

@@ -9,9 +9,11 @@ import {
   RefreshCcw,
   RefreshCw,
 } from "lucide-react";
-import { api } from "../service";
+import { access, api } from "../service";
 import {
   getCachedVideoPosterUrl,
+  hasR2Thumbs,
+  loadR2Manifest,
   loadVideoPosterUrl,
   primeVideoPosters,
 } from "../thumbnails";
@@ -106,6 +108,39 @@ export function Videos({ back }: { back: () => void }) {
   const [limit, show] = useState(24);
   useEffect(() => {
     const abort = new AbortController();
+    if (hasR2Thumbs()) {
+      loadR2Manifest()
+        .then((items) => {
+          if (abort.signal.aborted) return;
+          const vids: Clip[] = items
+            .filter((item) => item.type === "video")
+            .map((item) => ({
+              info: { folders: [], date: item.date },
+              key: item.id,
+              name: item.id + ".mp4",
+              duration: null,
+              size: null,
+              drive_url: `https://drive.google.com/file/d/${item.id}/view`,
+            }));
+          setClips(vids);
+          primeVideoPosters(vids.map((c) => c.key));
+        })
+        .catch(() => {
+          if (!abort.signal.aborted) fail(true);
+        })
+        .finally(() => {
+          if (!abort.signal.aborted) wait(false);
+        });
+      if (access()) {
+        api("videos", { signal: abort.signal })
+          .then((r) => r.json())
+          .then((items: Clip[]) => {
+            if (!abort.signal.aborted) setClips(items);
+          })
+          .catch(() => {});
+      }
+      return () => abort.abort();
+    }
     api("videos", { signal: abort.signal })
       .then((r) => r.json())
       .then((items: Clip[]) => {

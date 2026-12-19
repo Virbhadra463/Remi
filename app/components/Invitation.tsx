@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { signIn } from "../service";
+import { clearUserThumbCache, initR2Thumbs } from "../thumbnails";
 import { Album } from "./Album";
 import { Landscape } from "./Landscape";
 
@@ -25,6 +26,7 @@ export function Invitation({ origin }: { origin: string }) {
   const button = useRef<HTMLDivElement>(null);
   const [trusted, setTrusted] = useState(false);
   const [ready, unlock] = useState(false);
+  const [renderReady, setRenderReady] = useState(false);
   const [message, say] = useState(
     origin
       ? "Opening your private album… The server may take a minute to wake up."
@@ -42,6 +44,56 @@ export function Invitation({ origin }: { origin: string }) {
       button.current?.replaceChildren();
     }
     async function start() {
+      const thumbRes = await fetch("/api/thumb-token", {
+        cache: "no-store",
+        redirect: "error",
+        signal: controller.signal,
+      }).catch(() => null);
+      if (controller.signal.aborted) return;
+      if (thumbRes && thumbRes.status === 200) {
+        const data = (await thumbRes.json()) as {
+          token: string;
+          userId: string;
+          origin: string;
+        };
+        initR2Thumbs({
+          token: data.token,
+          userId: data.userId,
+          origin: data.origin,
+          onExpired: () => {
+            unlock(false);
+            setRenderReady(false);
+          },
+        });
+        setTrusted(true);
+        unlock(true);
+        fetch(origin + "/health", {
+          mode: "cors",
+          cache: "no-store",
+          signal: controller.signal,
+        }).catch(() => {});
+        fetch("/device-session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "restore" }),
+          signal: controller.signal,
+          redirect: "error",
+        })
+          .then(async (saved) => {
+            if (controller.signal.aborted || saved.status !== 200) return;
+            const { token } = await saved.json();
+            if (/^[a-zA-Z0-9_-]{43}$/.test(token)) {
+              signIn(origin, token);
+              setRenderReady(true);
+            }
+          })
+          .catch(() => {});
+        return;
+      }
+      if (thumbRes && thumbRes.status === 401) {
+        await clearUserThumbCache();
+      }
+
       const saved = await fetch("/device-session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -55,6 +107,7 @@ export function Invitation({ origin }: { origin: string }) {
         if (!/^[a-zA-Z0-9_-]{43}$/.test(token)) throw Error();
         signIn(origin, token);
         setTrusted(true);
+        setRenderReady(true);
         unlock(true);
         return;
       }
@@ -101,8 +154,33 @@ export function Invitation({ origin }: { origin: string }) {
               if (!login.ok) throw Error();
               const { token } = await login.json();
               if (!/^[a-zA-Z0-9_-]{43}$/.test(token)) throw Error();
+              const thumbAuth = await fetch("/api/thumb-token", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ credential }),
+                cache: "no-store",
+                redirect: "error",
+                signal: controller.signal,
+              }).catch(() => null);
+              if (thumbAuth && thumbAuth.ok) {
+                const td = (await thumbAuth.json()) as {
+                  token: string;
+                  userId: string;
+                  origin: string;
+                };
+                initR2Thumbs({
+                  token: td.token,
+                  userId: td.userId,
+                  origin: td.origin,
+                  onExpired: () => {
+                    unlock(false);
+                    setRenderReady(false);
+                  },
+                });
+              }
               signIn(origin, token);
               setTrusted(persist);
+              setRenderReady(true);
               unlock(true);
             } catch {
               fail("Sign-in expired or unavailable. Please try again.");
@@ -128,7 +206,8 @@ export function Invitation({ origin }: { origin: string }) {
       script.remove();
     };
   }, [origin]);
-  if (ready) return <Album ready hosted trusted={trusted} />;
+  if (ready)
+    return <Album ready hosted trusted={trusted} renderReady={renderReady} />;
   return (
     <main>
       <header className="mast">
