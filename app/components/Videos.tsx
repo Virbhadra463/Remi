@@ -94,7 +94,13 @@ function Poster({ id }: { id: string }) {
   );
 }
 
-export function Videos({ back }: { back: () => void }) {
+export function Videos({
+  back,
+  renderReady = true,
+}: {
+  back: () => void;
+  renderReady?: boolean;
+}) {
   const [all, setClips] = useState<Clip[]>([]);
   const filters = useMediaFilters(
     Object.fromEntries(
@@ -109,6 +115,7 @@ export function Videos({ back }: { back: () => void }) {
   useEffect(() => {
     const abort = new AbortController();
     if (hasR2Thumbs()) {
+      let hasManifestVideos = false;
       loadR2Manifest()
         .then((items) => {
           if (abort.signal.aborted) return;
@@ -122,22 +129,30 @@ export function Videos({ back }: { back: () => void }) {
               size: null,
               drive_url: `https://drive.google.com/file/d/${item.id}/view`,
             }));
-          setClips(vids);
-          primeVideoPosters(vids.map((c) => c.key));
+          if (vids.length > 0) {
+            hasManifestVideos = true;
+            setClips(vids);
+            primeVideoPosters(vids.map((c) => c.key));
+            wait(false);
+          }
         })
-        .catch(() => {
-          if (!abort.signal.aborted) fail(true);
-        })
-        .finally(() => {
-          if (!abort.signal.aborted) wait(false);
-        });
-      if (access()) {
+        .catch(() => {});
+      if (renderReady && access()) {
         api("videos", { signal: abort.signal })
           .then((r) => r.json())
           .then((items: Clip[]) => {
-            if (!abort.signal.aborted) setClips(items);
+            if (!abort.signal.aborted) {
+              fail(false);
+              setClips(items);
+              primeVideoPosters(items.map((c) => c.key));
+            }
           })
-          .catch(() => {});
+          .catch(() => {
+            if (!abort.signal.aborted && !hasManifestVideos) fail(true);
+          })
+          .finally(() => {
+            if (!abort.signal.aborted) wait(false);
+          });
       }
       return () => abort.abort();
     }
@@ -156,7 +171,7 @@ export function Videos({ back }: { back: () => void }) {
         if (!abort.signal.aborted) wait(false);
       });
     return () => abort.abort();
-  }, [revision]);
+  }, [revision, renderReady]);
   return (
     <section className="album">
       <div className="albumTitle">

@@ -191,11 +191,27 @@ export function Album({
       api("photos")
         .then((r) => r.json())
         .then((renderKeys: string[]) => {
-          if (active && renderKeys.length === all.length) {
-            setRenderKeyMap(
-              new Map(all.map((fileId, i) => [fileId, renderKeys[i]])),
-            );
-          }
+          if (!active || renderKeys.length !== all.length) return;
+          const map = new Map(all.map((fileId, i) => [fileId, renderKeys[i]]));
+          setRenderKeyMap(map);
+          api("photos/details")
+            .then((r) => r.json())
+            .then((details: Record<string, MediaInfo>) => {
+              if (!active) return;
+              setInfo((prev) => {
+                const next: Record<string, MediaInfo> = { ...(prev ?? {}) };
+                for (const fileId of all) {
+                  const key = map.get(fileId);
+                  if (key && details[key]) {
+                    next[fileId] = details[key];
+                  }
+                }
+                return next;
+              });
+            })
+            .catch(() => {
+              if (active) setDetailsFailed(true);
+            });
         })
         .catch(() => {});
     }
@@ -275,7 +291,7 @@ export function Album({
         </nav>
       </header>
       {view === "videos" ? (
-        <Videos back={() => navigate("home")} />
+        <Videos renderReady={renderReady} back={() => navigate("home")} />
       ) : view === "home" ? (
         <section className="hero">
           <div className="story">
