@@ -39,11 +39,20 @@ export function access() {
   }
   return sessionStorage.getItem("remi.session");
 }
+function isHostedSite() {
+  return (
+    hosted !== undefined ||
+    (typeof window !== "undefined" &&
+      !/^(127\.0\.0\.1|localhost)$/.test(window.location.hostname))
+  );
+}
 export async function api(path: string, options: RequestInit = {}) {
   const token = access();
   if (!token)
     throw Error(
-      "Open Remi-Gallery.cmd on your PC to access this private album.",
+      isHostedSite()
+        ? "The server is still waking up. Wait a few seconds and try again."
+        : "Open Remi-Gallery.cmd on your PC to access this private album.",
     );
   const headers = new Headers(options.headers);
   headers.set("Authorization", "Bearer " + token);
@@ -66,7 +75,9 @@ export async function api(path: string, options: RequestInit = {}) {
     throw Error(
       messages[body.detail] ||
         ([401, 403].includes(response.status)
-          ? "Reopen Remi-Gallery.cmd to unlock your album."
+          ? isHostedSite()
+            ? "Please sign in again to access this album."
+            : "Reopen Remi-Gallery.cmd to unlock your album."
           : "Couldn’t load this. Please try again."),
     );
   }

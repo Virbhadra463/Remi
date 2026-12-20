@@ -72,22 +72,35 @@ export function Invitation({ origin }: { origin: string }) {
           cache: "no-store",
           signal: controller.signal,
         }).catch(() => {});
-        fetch("/device-session", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "restore" }),
-          signal: controller.signal,
-          redirect: "error",
-        })
-          .then(async (saved) => {
-            if (controller.signal.aborted || saved.status !== 200) return;
-            const { token } = await saved.json();
-            if (/^[a-zA-Z0-9_-]{43}$/.test(token)) {
-              signIn(origin, token);
-              setRenderReady(true);
-            }
+        const restoreRender = (attempt: number) => {
+          fetch("/device-session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "restore" }),
+            signal: controller.signal,
+            redirect: "error",
           })
-          .catch(() => {});
+            .then(async (saved) => {
+              if (controller.signal.aborted) return;
+              if (saved.status === 200) {
+                const { token } = await saved.json();
+                if (/^[a-zA-Z0-9_-]{43}$/.test(token)) {
+                  signIn(origin, token);
+                  setRenderReady(true);
+                }
+                return;
+              }
+              if (saved.status >= 500 && attempt < 2) {
+                window.setTimeout(() => restoreRender(attempt + 1), 5000);
+              }
+            })
+            .catch(() => {
+              if (!controller.signal.aborted && attempt < 2) {
+                window.setTimeout(() => restoreRender(attempt + 1), 5000);
+              }
+            });
+        };
+        restoreRender(0);
         return;
       }
       if (thumbRes && thumbRes.status === 401) {
