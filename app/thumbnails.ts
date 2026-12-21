@@ -7,6 +7,7 @@ export type ManifestItem = {
   width?: number;
   height?: number;
   thumb: string;
+  folders?: [string, string][];
 };
 
 type R2Config = {

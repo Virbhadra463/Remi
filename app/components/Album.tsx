@@ -136,7 +136,7 @@ export function Album({
             Object.fromEntries(
               photos.map((item) => [
                 item.id,
-                { date: item.date, folders: [] },
+                { date: item.date, folders: item.folders ?? [] },
               ]),
             ),
           );

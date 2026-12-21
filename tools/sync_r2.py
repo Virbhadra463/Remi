@@ -174,6 +174,7 @@ def sync(dry_run: bool = False, skip_videos: bool = False) -> None:
                     "width": w,
                     "height": h,
                     "thumb": key,
+                    "folders": [list(pair) for pair in item.folder_path],
                 }
             )
 
